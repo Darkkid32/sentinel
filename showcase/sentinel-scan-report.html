@@ -1,0 +1,1907 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Sentinel Security Assessment Report</title>
+<style>
+  body { font-family: -apple-system, Segoe UI, Roboto, sans-serif; margin: 2rem; color: #1a1a1a; }
+  h1 { font-size: 1.6rem; } h2 { margin-top: 2rem; border-bottom: 2px solid #eee; padding-bottom: .3rem; }
+  .meta { color: #555; } .badge { display:inline-block; padding:.15rem .6rem; border-radius:1rem; color:#fff; font-size:.8rem; }
+  .Critical { background:#b91c1c; } .High { background:#ea580c; } .Medium { background:#ca8a04; }
+  .Low { background:#2563eb; } .Info { background:#6b7280; }
+  .conf { font-size:.8rem; color:#555; }
+  .finding { border:1px solid #e5e5e5; border-radius:.5rem; padding:1rem; margin:1rem 0; }
+  .finding h3 { margin:.2rem 0 .5rem; }
+  table { border-collapse: collapse; } td, th { border:1px solid #ddd; padding:.4rem .8rem; text-align:left; }
+  code { background:#f5f5f5; padding:.1rem .3rem; border-radius:.25rem; }
+  .foot { margin-top:3rem; color:#888; font-size:.8rem; }
+  .allowed { background:#ea580c; } .denied { background:#16a34a; } .redirect { background:#2563eb; }
+  .not_found { background:#9ca3af; } .error { background:#b91c1c; } .inconclusive { background:#6b7280; }
+  .matrix td, .matrix th { font-size:.8rem; max-width:28rem; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .ai { background:#f0f7ff; border-left:3px solid #2563eb; padding:.5rem .8rem; }
+  .verified { background:#16a34a; }
+</style>
+</head>
+<body>
+<h1>🛡️ Sentinel Security Assessment Report</h1>
+<p class="meta">
+  Target: <strong>http://127.0.0.1:8099</strong><br>
+  Scan: <code>cb5826324f9d446fbe470b3e02b54389</code> · Profile: <code>standard</code> ·
+  Started: 2026-09-24 18:27:25.718969 · Finished: None<br>
+  Scope: allowlist <code>[&#39;127.0.0.1&#39;]</code>
+  
+</p>
+
+<h2>Executive summary</h2>
+<table>
+  <tr><th>Severity</th><th>Count</th></tr>
+  
+  <tr><td><span class="badge Critical">Critical</span></td><td>0</td></tr>
+  
+  <tr><td><span class="badge High">High</span></td><td>15</td></tr>
+  
+  <tr><td><span class="badge Medium">Medium</span></td><td>4</td></tr>
+  
+  <tr><td><span class="badge Low">Low</span></td><td>19</td></tr>
+  
+  <tr><td><span class="badge Info">Info</span></td><td>19</td></tr>
+  
+  <tr><th>Total findings</th><th>57</th></tr>
+  <tr><th>Endpoints discovered</th><th>38</th></tr>
+  <tr><th>Risk score</th><th>131.8</th></tr>
+</table>
+
+<h2>Findings</h2>
+
+
+
+<div class="finding">
+  <h3>F-18290f — BOLA: role &#39;manager&#39; can read &#39;user&#39; object 55709cfe</h3>
+  <p><span class="badge High">High</span>
+     <span class="conf">confidence: confirmed · API1:2023 · risk 7.0</span>
+     </p>
+  <p><strong>Endpoint:</strong> <code>http://127.0.0.1:8099/api/scan-canaries/55709cfe</code>
+     <strong>Parameter:</strong> <code>canary:55709cfe</code>
+     <strong>Method:</strong> <code>GET</code></p>
+  <p><strong>Description:</strong> Authenticated as &#39;manager&#39;, GET http://127.0.0.1:8099/api/scan-canaries/55709cfe returned HTTP 200 containing &#39;user&#39;s unique canary marker. The endpoint enforces no object-level ownership check: any authenticated user can read any other user&#39;s object by identifier.</p>
+  <p><strong>Impact:</strong> Cross-tenant data exposure. Object identifiers are enumerable and unprotected: an attacker can harvest other users&#39; records at scale.</p>
+  <p><strong>Remediation:</strong> Enforce object-level authorization on every read path: verify the requested object belongs to the caller&#39;s tenant/user *before* returning it (deny with 403, or 404 to avoid oracle). Prefer non-enumerable, indirect object references.</p>
+  <p class="ai"><strong>Remediation (rule-based reasoning):</strong> [Rule-based] Enforce object-level authorization on every read path: verify the requested object belongs to the caller&#39;s tenant/user *before* returning it (deny with 403, or 404 to avoid oracle). Prefer non-enumerable, indirect object references.
+
+Hardening hint: Enforce per-object ownership checks on every read/write.</p>
+  <p class="ai"><strong>Analyst note (rule-based reasoning · cluster RC-e39aa0):</strong> [Rule-based] Cluster of 6 related authz findings on 127.0.0.1:8099. Fix the highest-severity confirmed item first; the rest likely share a root cause.</p>
+  <p><strong>References:</strong>
+    <a href="https://owasp.org/API-Security/editions/2023/en/0x11-t10/">https://owasp.org/API-Security/editions/2023/en/0x11-t10/</a> </p>
+  <p class="conf"><strong>Validation:</strong>
+    cross-role-canary-reread → confirmed</p>
+  
+</div>
+
+
+<div class="finding">
+  <h3>F-b40264 — BOLA: role &#39;admin&#39; can read &#39;user&#39; object 55709cfe</h3>
+  <p><span class="badge High">High</span>
+     <span class="conf">confidence: confirmed · API1:2023 · risk 7.0</span>
+     </p>
+  <p><strong>Endpoint:</strong> <code>http://127.0.0.1:8099/api/scan-canaries/55709cfe</code>
+     <strong>Parameter:</strong> <code>canary:55709cfe</code>
+     <strong>Method:</strong> <code>GET</code></p>
+  <p><strong>Description:</strong> Authenticated as &#39;admin&#39;, GET http://127.0.0.1:8099/api/scan-canaries/55709cfe returned HTTP 200 containing &#39;user&#39;s unique canary marker. The endpoint enforces no object-level ownership check: any authenticated user can read any other user&#39;s object by identifier.</p>
+  <p><strong>Impact:</strong> Cross-tenant data exposure. Object identifiers are enumerable and unprotected: an attacker can harvest other users&#39; records at scale.</p>
+  <p><strong>Remediation:</strong> Enforce object-level authorization on every read path: verify the requested object belongs to the caller&#39;s tenant/user *before* returning it (deny with 403, or 404 to avoid oracle). Prefer non-enumerable, indirect object references.</p>
+  <p class="ai"><strong>Remediation (rule-based reasoning):</strong> [Rule-based] Enforce object-level authorization on every read path: verify the requested object belongs to the caller&#39;s tenant/user *before* returning it (deny with 403, or 404 to avoid oracle). Prefer non-enumerable, indirect object references.
+
+Hardening hint: Enforce per-object ownership checks on every read/write.</p>
+  <p class="ai"><strong>Analyst note (rule-based reasoning · cluster RC-e39aa0):</strong> [Rule-based] Cluster of 6 related authz findings on 127.0.0.1:8099. Fix the highest-severity confirmed item first; the rest likely share a root cause.</p>
+  <p><strong>References:</strong>
+    <a href="https://owasp.org/API-Security/editions/2023/en/0x11-t10/">https://owasp.org/API-Security/editions/2023/en/0x11-t10/</a> </p>
+  <p class="conf"><strong>Validation:</strong>
+    cross-role-canary-reread → confirmed</p>
+  
+</div>
+
+
+<div class="finding">
+  <h3>F-c05735 — BOLA: role &#39;user&#39; can read &#39;manager&#39; object e4298da4</h3>
+  <p><span class="badge High">High</span>
+     <span class="conf">confidence: confirmed · API1:2023 · risk 7.0</span>
+     </p>
+  <p><strong>Endpoint:</strong> <code>http://127.0.0.1:8099/api/scan-canaries/e4298da4</code>
+     <strong>Parameter:</strong> <code>canary:e4298da4</code>
+     <strong>Method:</strong> <code>GET</code></p>
+  <p><strong>Description:</strong> Authenticated as &#39;user&#39;, GET http://127.0.0.1:8099/api/scan-canaries/e4298da4 returned HTTP 200 containing &#39;manager&#39;s unique canary marker. The endpoint enforces no object-level ownership check: any authenticated user can read any other user&#39;s object by identifier.</p>
+  <p><strong>Impact:</strong> Cross-tenant data exposure. Object identifiers are enumerable and unprotected: an attacker can harvest other users&#39; records at scale.</p>
+  <p><strong>Remediation:</strong> Enforce object-level authorization on every read path: verify the requested object belongs to the caller&#39;s tenant/user *before* returning it (deny with 403, or 404 to avoid oracle). Prefer non-enumerable, indirect object references.</p>
+  <p class="ai"><strong>Remediation (rule-based reasoning):</strong> [Rule-based] Enforce object-level authorization on every read path: verify the requested object belongs to the caller&#39;s tenant/user *before* returning it (deny with 403, or 404 to avoid oracle). Prefer non-enumerable, indirect object references.
+
+Hardening hint: Enforce per-object ownership checks on every read/write.</p>
+  <p class="ai"><strong>Analyst note (rule-based reasoning · cluster RC-e39aa0):</strong> [Rule-based] Cluster of 6 related authz findings on 127.0.0.1:8099. Fix the highest-severity confirmed item first; the rest likely share a root cause.</p>
+  <p><strong>References:</strong>
+    <a href="https://owasp.org/API-Security/editions/2023/en/0x11-t10/">https://owasp.org/API-Security/editions/2023/en/0x11-t10/</a> </p>
+  <p class="conf"><strong>Validation:</strong>
+    cross-role-canary-reread → confirmed</p>
+  
+</div>
+
+
+<div class="finding">
+  <h3>F-8114da — BOLA: role &#39;admin&#39; can read &#39;manager&#39; object e4298da4</h3>
+  <p><span class="badge High">High</span>
+     <span class="conf">confidence: confirmed · API1:2023 · risk 7.0</span>
+     </p>
+  <p><strong>Endpoint:</strong> <code>http://127.0.0.1:8099/api/scan-canaries/e4298da4</code>
+     <strong>Parameter:</strong> <code>canary:e4298da4</code>
+     <strong>Method:</strong> <code>GET</code></p>
+  <p><strong>Description:</strong> Authenticated as &#39;admin&#39;, GET http://127.0.0.1:8099/api/scan-canaries/e4298da4 returned HTTP 200 containing &#39;manager&#39;s unique canary marker. The endpoint enforces no object-level ownership check: any authenticated user can read any other user&#39;s object by identifier.</p>
+  <p><strong>Impact:</strong> Cross-tenant data exposure. Object identifiers are enumerable and unprotected: an attacker can harvest other users&#39; records at scale.</p>
+  <p><strong>Remediation:</strong> Enforce object-level authorization on every read path: verify the requested object belongs to the caller&#39;s tenant/user *before* returning it (deny with 403, or 404 to avoid oracle). Prefer non-enumerable, indirect object references.</p>
+  <p class="ai"><strong>Remediation (rule-based reasoning):</strong> [Rule-based] Enforce object-level authorization on every read path: verify the requested object belongs to the caller&#39;s tenant/user *before* returning it (deny with 403, or 404 to avoid oracle). Prefer non-enumerable, indirect object references.
+
+Hardening hint: Enforce per-object ownership checks on every read/write.</p>
+  <p class="ai"><strong>Analyst note (rule-based reasoning · cluster RC-e39aa0):</strong> [Rule-based] Cluster of 6 related authz findings on 127.0.0.1:8099. Fix the highest-severity confirmed item first; the rest likely share a root cause.</p>
+  <p><strong>References:</strong>
+    <a href="https://owasp.org/API-Security/editions/2023/en/0x11-t10/">https://owasp.org/API-Security/editions/2023/en/0x11-t10/</a> </p>
+  <p class="conf"><strong>Validation:</strong>
+    cross-role-canary-reread → confirmed</p>
+  
+</div>
+
+
+<div class="finding">
+  <h3>F-4f122e — BOLA: role &#39;user&#39; can read &#39;admin&#39; object 114f5cee</h3>
+  <p><span class="badge High">High</span>
+     <span class="conf">confidence: confirmed · API1:2023 · risk 7.0</span>
+     </p>
+  <p><strong>Endpoint:</strong> <code>http://127.0.0.1:8099/api/scan-canaries/114f5cee</code>
+     <strong>Parameter:</strong> <code>canary:114f5cee</code>
+     <strong>Method:</strong> <code>GET</code></p>
+  <p><strong>Description:</strong> Authenticated as &#39;user&#39;, GET http://127.0.0.1:8099/api/scan-canaries/114f5cee returned HTTP 200 containing &#39;admin&#39;s unique canary marker. The endpoint enforces no object-level ownership check: any authenticated user can read any other user&#39;s object by identifier.</p>
+  <p><strong>Impact:</strong> Cross-tenant data exposure. Object identifiers are enumerable and unprotected: an attacker can harvest other users&#39; records at scale.</p>
+  <p><strong>Remediation:</strong> Enforce object-level authorization on every read path: verify the requested object belongs to the caller&#39;s tenant/user *before* returning it (deny with 403, or 404 to avoid oracle). Prefer non-enumerable, indirect object references.</p>
+  <p class="ai"><strong>Remediation (rule-based reasoning):</strong> [Rule-based] Enforce object-level authorization on every read path: verify the requested object belongs to the caller&#39;s tenant/user *before* returning it (deny with 403, or 404 to avoid oracle). Prefer non-enumerable, indirect object references.
+
+Hardening hint: Enforce per-object ownership checks on every read/write.</p>
+  <p class="ai"><strong>Analyst note (rule-based reasoning · cluster RC-e39aa0):</strong> [Rule-based] Cluster of 6 related authz findings on 127.0.0.1:8099. Fix the highest-severity confirmed item first; the rest likely share a root cause.</p>
+  <p><strong>References:</strong>
+    <a href="https://owasp.org/API-Security/editions/2023/en/0x11-t10/">https://owasp.org/API-Security/editions/2023/en/0x11-t10/</a> </p>
+  <p class="conf"><strong>Validation:</strong>
+    cross-role-canary-reread → confirmed</p>
+  
+</div>
+
+
+<div class="finding">
+  <h3>F-871afc — BOLA: role &#39;manager&#39; can read &#39;admin&#39; object 114f5cee</h3>
+  <p><span class="badge High">High</span>
+     <span class="conf">confidence: confirmed · API1:2023 · risk 7.0</span>
+     </p>
+  <p><strong>Endpoint:</strong> <code>http://127.0.0.1:8099/api/scan-canaries/114f5cee</code>
+     <strong>Parameter:</strong> <code>canary:114f5cee</code>
+     <strong>Method:</strong> <code>GET</code></p>
+  <p><strong>Description:</strong> Authenticated as &#39;manager&#39;, GET http://127.0.0.1:8099/api/scan-canaries/114f5cee returned HTTP 200 containing &#39;admin&#39;s unique canary marker. The endpoint enforces no object-level ownership check: any authenticated user can read any other user&#39;s object by identifier.</p>
+  <p><strong>Impact:</strong> Cross-tenant data exposure. Object identifiers are enumerable and unprotected: an attacker can harvest other users&#39; records at scale.</p>
+  <p><strong>Remediation:</strong> Enforce object-level authorization on every read path: verify the requested object belongs to the caller&#39;s tenant/user *before* returning it (deny with 403, or 404 to avoid oracle). Prefer non-enumerable, indirect object references.</p>
+  <p class="ai"><strong>Remediation (rule-based reasoning):</strong> [Rule-based] Enforce object-level authorization on every read path: verify the requested object belongs to the caller&#39;s tenant/user *before* returning it (deny with 403, or 404 to avoid oracle). Prefer non-enumerable, indirect object references.
+
+Hardening hint: Enforce per-object ownership checks on every read/write.</p>
+  <p class="ai"><strong>Analyst note (rule-based reasoning · cluster RC-e39aa0):</strong> [Rule-based] Cluster of 6 related authz findings on 127.0.0.1:8099. Fix the highest-severity confirmed item first; the rest likely share a root cause.</p>
+  <p><strong>References:</strong>
+    <a href="https://owasp.org/API-Security/editions/2023/en/0x11-t10/">https://owasp.org/API-Security/editions/2023/en/0x11-t10/</a> </p>
+  <p class="conf"><strong>Validation:</strong>
+    cross-role-canary-reread → confirmed</p>
+  
+</div>
+
+
+<div class="finding">
+  <h3>F-ccf87c — BFLA: role &#39;user&#39; reaches restricted endpoint /api/admin/users</h3>
+  <p><span class="badge High">High</span>
+     <span class="conf">confidence: confirmed · API5:2023 · risk 7.0</span>
+     </p>
+  <p><strong>Endpoint:</strong> <code>http://127.0.0.1:8099/api/admin/users</code>
+     <strong>Parameter:</strong> <code>user</code>
+     <strong>Method:</strong> <code>GET</code></p>
+  <p><strong>Description:</strong> Baseline: anonymous gets HTTP 401 (denied). Authenticated as &#39;user&#39; (rank 10 &lt; top rank 30), GET /api/admin/users returned HTTP 200: the endpoint checks authentication but not the caller&#39;s privilege level.</p>
+  <p><strong>Impact:</strong> Privilege boundary bypass: lower-privilege users can invoke admin/manager-only functions (user management, configuration, data export, etc.).</p>
+  <p><strong>Remediation:</strong> Enforce function-level authorization server-side on every endpoint: check the caller&#39;s role against the required privilege for *that function*, not just authentication. Centralize the check in middleware; never rely on UI hiding.</p>
+  <p class="ai"><strong>Remediation (rule-based reasoning):</strong> [Rule-based] Enforce function-level authorization server-side on every endpoint: check the caller&#39;s role against the required privilege for *that function*, not just authentication. Centralize the check in middleware; never rely on UI hiding.
+
+Hardening hint: Enforce role checks on every privileged function.</p>
+  <p class="ai"><strong>Analyst note (rule-based reasoning · cluster RC-189da0):</strong> [Rule-based] Cluster of 2 related authz findings on 127.0.0.1:8099. Fix the highest-severity confirmed item first; the rest likely share a root cause.</p>
+  <p><strong>References:</strong>
+    <a href="https://owasp.org/API-Security/editions/2023/en/0x11-t10/">https://owasp.org/API-Security/editions/2023/en/0x11-t10/</a> </p>
+  <p class="conf"><strong>Validation:</strong>
+    role-reprobe → confirmed</p>
+  
+</div>
+
+
+<div class="finding">
+  <h3>F-7faac1 — BFLA: role &#39;manager&#39; reaches restricted endpoint /api/admin/users</h3>
+  <p><span class="badge High">High</span>
+     <span class="conf">confidence: confirmed · API5:2023 · risk 7.0</span>
+     </p>
+  <p><strong>Endpoint:</strong> <code>http://127.0.0.1:8099/api/admin/users</code>
+     <strong>Parameter:</strong> <code>manager</code>
+     <strong>Method:</strong> <code>GET</code></p>
+  <p><strong>Description:</strong> Baseline: anonymous gets HTTP 401 (denied). Authenticated as &#39;manager&#39; (rank 20 &lt; top rank 30), GET /api/admin/users returned HTTP 200: the endpoint checks authentication but not the caller&#39;s privilege level.</p>
+  <p><strong>Impact:</strong> Privilege boundary bypass: lower-privilege users can invoke admin/manager-only functions (user management, configuration, data export, etc.).</p>
+  <p><strong>Remediation:</strong> Enforce function-level authorization server-side on every endpoint: check the caller&#39;s role against the required privilege for *that function*, not just authentication. Centralize the check in middleware; never rely on UI hiding.</p>
+  <p class="ai"><strong>Remediation (rule-based reasoning):</strong> [Rule-based] Enforce function-level authorization server-side on every endpoint: check the caller&#39;s role against the required privilege for *that function*, not just authentication. Centralize the check in middleware; never rely on UI hiding.
+
+Hardening hint: Enforce role checks on every privileged function.</p>
+  <p class="ai"><strong>Analyst note (rule-based reasoning · cluster RC-189da0):</strong> [Rule-based] Cluster of 2 related authz findings on 127.0.0.1:8099. Fix the highest-severity confirmed item first; the rest likely share a root cause.</p>
+  <p><strong>References:</strong>
+    <a href="https://owasp.org/API-Security/editions/2023/en/0x11-t10/">https://owasp.org/API-Security/editions/2023/en/0x11-t10/</a> </p>
+  <p class="conf"><strong>Validation:</strong>
+    role-reprobe → confirmed</p>
+  
+</div>
+
+
+<div class="finding">
+  <h3>F-2d26dc — SQL injection (error-based (DB syntax error on quote canary), boolean differential (&#39;1&#39;=&#39;1 vs &#39;1&#39;=&#39;2 flipped the response))</h3>
+  <p><span class="badge High">High</span>
+     <span class="conf">confidence: confirmed · A03:2025 · risk 7.0</span>
+     </p>
+  <p><strong>Endpoint:</strong> <code>http://127.0.0.1:8099/search?q=book</code>
+     <strong>Parameter:</strong> <code>q</code>
+     <strong>Method:</strong> <code>GET</code></p>
+  <p><strong>Description:</strong> Parameter `q` on /search shows SQL injection signals: error-based (DB syntax error on quote canary); boolean differential (&#39;1&#39;=&#39;1 vs &#39;1&#39;=&#39;2 flipped the response). Probes used benign canary payloads only — no stacked queries, no UNION extraction, no data access.</p>
+  <p><strong>Impact:</strong> An injectable query parameter can lead to authentication bypass or full database compromise. This probe stopped at detection; it extracted no data.</p>
+  <p><strong>Remediation:</strong> Use parameterized queries / prepared statements for every database call; never interpolate user input into SQL. Apply least-privilege DB accounts and validate input types server-side.</p>
+  <p class="ai"><strong>Remediation (rule-based reasoning):</strong> [Rule-based] Use parameterized queries / prepared statements for every database call; never interpolate user input into SQL. Apply least-privilege DB accounts and validate input types server-side.
+
+Hardening hint: Parameterize every query (prepared statements); never concatenate input into SQL. Add allowlist input validation and least-privilege DB roles.</p>
+  
+  <p><strong>References:</strong>
+    <a href="https://cheatsheetseries.owasp.org/cheatsheets/SQL_Injection_Prevention_Cheat_Sheet.html">https://cheatsheetseries.owasp.org/cheatsheets/SQL_Injection_Prevention_Cheat_Sheet.html</a> </p>
+  <p class="conf"><strong>Validation:</strong>
+    boolean-differential-x2 → confirmed</p>
+  
+</div>
+
+
+<div class="finding">
+  <h3>F-2d24db — Server-Side Request Forgery (OAST callback requested)</h3>
+  <p><span class="badge High">High</span>
+     <span class="conf">confidence: confirmed · A10:2025 · risk 7.0</span>
+     </p>
+  <p><strong>Endpoint:</strong> <code>http://127.0.0.1:8099/api/webhook</code>
+     <strong>Parameter:</strong> <code>url</code>
+     <strong>Method:</strong> <code>POST</code></p>
+  <p><strong>Description:</strong> Parameter `url` caused the server to be asked to fetch the scanner-controlled OAST callback http://127.0.0.1:8200/cb5826324f9d446fbe470b3e02b54389/9lAEj1i-kY-GA1169luceIlbD…. The only outbound target used was scanner infrastructure; no internal endpoints probed.</p>
+  <p><strong>Impact:</strong> SSRF can expose internal services and cloud metadata. This probe only verified whether the server performs the fetch.</p>
+  <p><strong>Remediation:</strong> Validate and allowlist outbound fetch targets; block private/loopback/metadata IP ranges at the egress layer; require authentication for fetch features.</p>
+  <p class="ai"><strong>Remediation (rule-based reasoning):</strong> [Rule-based] Validate and allowlist outbound fetch targets; block private/loopback/metadata IP ranges at the egress layer; require authentication for fetch features.
+
+Hardening hint: Allowlist outbound fetch destinations; block private, loopback and metadata IP ranges at egress; authenticate fetch features.</p>
+  
+  <p><strong>References:</strong>
+    <a href="https://cheatsheetseries.owasp.org/cheatsheets/Server_Side_Request_Forgery_Prevention_Cheat_Sheet.html">https://cheatsheetseries.owasp.org/cheatsheets/Server_Side_Request_Forgery_Prevention_Cheat_Sheet.html</a> </p>
+  <p class="conf"><strong>Validation:</strong>
+    oast-callback → confirmed</p>
+  
+</div>
+
+
+<div class="finding">
+  <h3>F-bf5250 — Server-Side Template Injection (arithmetic canary evaluated)</h3>
+  <p><span class="badge High">High</span>
+     <span class="conf">confidence: confirmed · A03:2025 · risk 7.0</span>
+     </p>
+  <p><strong>Endpoint:</strong> <code>http://127.0.0.1:8099/greet?name=visitor</code>
+     <strong>Parameter:</strong> <code>name</code>
+     <strong>Method:</strong> <code>GET</code></p>
+  <p><strong>Description:</strong> Parameter `name` on /greet: the harmless arithmetic canary `{{649*635}}` rendered as `412115` instead of literally. A control marker was reflected verbatim, ruling out a plain echo page.</p>
+  <p><strong>Impact:</strong> SSTI can escalate to remote code execution on real template engines. This probe used arithmetic only and executed nothing.</p>
+  <p><strong>Remediation:</strong> Never render user input as a template. Use logic-less templates with autoescaping, or sandbox the engine and treat all user data as plain strings.</p>
+  <p class="ai"><strong>Remediation (rule-based reasoning):</strong> [Rule-based] Never render user input as a template. Use logic-less templates with autoescaping, or sandbox the engine and treat all user data as plain strings.
+
+Hardening hint: Never render user input as template source; use autoescaped logic-less templates.</p>
+  <p class="ai"><strong>Analyst note (rule-based reasoning · cluster RC-d32d52):</strong> [Rule-based] Cluster of 2 related injection findings on 127.0.0.1:8099. Fix the highest-severity confirmed item first; the rest likely share a root cause.</p>
+  <p><strong>References:</strong>
+    <a href="https://portswigger.net/web-security/cross-site-scripting/server-side-template-injection">https://portswigger.net/web-security/cross-site-scripting/server-side-template-injection</a> </p>
+  <p class="conf"><strong>Validation:</strong>
+    arithmetic-canary-x2 → confirmed</p>
+  
+</div>
+
+
+<div class="finding">
+  <h3>F-b252d5 — Path traversal (planted canary file read)</h3>
+  <p><span class="badge High">High</span>
+     <span class="conf">confidence: confirmed · A01:2025 · risk 7.0</span>
+     </p>
+  <p><strong>Endpoint:</strong> <code>http://127.0.0.1:8099/files?name=readme.txt</code>
+     <strong>Parameter:</strong> <code>name</code>
+     <strong>Method:</strong> <code>GET</code></p>
+  <p><strong>Description:</strong> Parameter `name` on /files returned the scan-planted canary marker via payload `../canaries/cb5826324f9d446fbe470b3e02b54389.txt`. Only the canary file the scan itself created was read — no system files were probed.</p>
+  <p><strong>Impact:</strong> Traversal can expose application source, configs and secrets. This probe read only its own planted canary.</p>
+  <p><strong>Remediation:</strong> Canonicalize and validate file paths server-side; resolve against a base directory and reject any path that escapes it; prefer indirect file references (IDs) over user-supplied paths.</p>
+  <p class="ai"><strong>Remediation (rule-based reasoning):</strong> [Rule-based] Canonicalize and validate file paths server-side; resolve against a base directory and reject any path that escapes it; prefer indirect file references (IDs) over user-supplied paths.
+
+Hardening hint: Resolve user-supplied paths against a base directory and reject escapes; prefer opaque file IDs.</p>
+  <p class="ai"><strong>Analyst note (rule-based reasoning · cluster RC-bdf745):</strong> [Rule-based] Cluster of 2 related info findings on 127.0.0.1:8099. Fix the highest-severity confirmed item first; the rest likely share a root cause.</p>
+  <p><strong>References:</strong>
+    <a href="https://owasp.org/www-community/attacks/Path_Traversal">https://owasp.org/www-community/attacks/Path_Traversal</a> </p>
+  <p class="conf"><strong>Validation:</strong>
+    planted-canary → confirmed</p>
+  
+</div>
+
+
+<div class="finding">
+  <h3>F-535358 — XML External Entity (OAST entity callback requested)</h3>
+  <p><span class="badge High">High</span>
+     <span class="conf">confidence: confirmed · A03:2025 · risk 7.0</span>
+     </p>
+  <p><strong>Endpoint:</strong> <code>http://127.0.0.1:8099/api/xml</code>
+     
+     <strong>Method:</strong> <code>POST</code></p>
+  <p><strong>Description:</strong> POST /api/xml was sent an XML document defining one external entity pointing at the scanner-controlled OAST callback. No file:// entities were used; no file contents were requested.</p>
+  <p><strong>Impact:</strong> XXE can lead to local file disclosure and SSRF. This probe only tested whether external entities are resolved.</p>
+  <p><strong>Remediation:</strong> Disable external entity resolution and DTD processing in the XML parser; use a hardened parser configuration and validate uploads server-side.</p>
+  <p class="ai"><strong>Remediation (rule-based reasoning):</strong> [Rule-based] Disable external entity resolution and DTD processing in the XML parser; use a hardened parser configuration and validate uploads server-side.
+
+Hardening hint: Disable DTD/external-entity processing in the XML parser.</p>
+  
+  <p><strong>References:</strong>
+    <a href="https://cheatsheetseries.owasp.org/cheatsheets/XML_External_Entity_Prevention_Cheat_Sheet.html">https://cheatsheetseries.owasp.org/cheatsheets/XML_External_Entity_Prevention_Cheat_Sheet.html</a> </p>
+  <p class="conf"><strong>Validation:</strong>
+    oast-entity-callback → confirmed</p>
+  
+</div>
+
+
+<div class="finding">
+  <h3>F-5d713e — CORS allows any origin with credentials</h3>
+  <p><span class="badge High">High</span>
+     <span class="conf">confidence: detected · A02:2025 · risk 4.2</span>
+     </p>
+  <p><strong>Endpoint:</strong> <code>http://127.0.0.1:8099/api/me</code>
+     
+     <strong>Method:</strong> <code>GET</code></p>
+  <p><strong>Description:</strong> Response includes Access-Control-Allow-Origin: * with Access-Control-Allow-Credentials: true.</p>
+  <p><strong>Impact:</strong> Any website can make credentialed cross-origin requests and read the responses, exposing authenticated data to attackers.</p>
+  <p><strong>Remediation:</strong> Reflect only allowlisted origins, add Vary: Origin, and never combine `*` with credentials.</p>
+  <p class="ai"><strong>Remediation (rule-based reasoning):</strong> [Rule-based] Reflect only allowlisted origins, add Vary: Origin, and never combine `*` with credentials.</p>
+  
+  <p><strong>References:</strong>
+    <a href="https://owasp.org/Top10/A02_2025-Security_Misconfiguration/">https://owasp.org/Top10/A02_2025-Security_Misconfiguration/</a> </p>
+  <p class="conf"><strong>Validation:</strong>
+    passive-observation → detected</p>
+  
+</div>
+
+
+<div class="finding">
+  <h3>F-c91835 — Reflected cross-site scripting (unescaped reflection)</h3>
+  <p><span class="badge High">High</span>
+     <span class="conf">confidence: detected · A03:2025 · risk 4.2</span>
+     </p>
+  <p><strong>Endpoint:</strong> <code>http://127.0.0.1:8099/greet?name=visitor</code>
+     <strong>Parameter:</strong> <code>name</code>
+     <strong>Method:</strong> <code>GET</code></p>
+  <p><strong>Description:</strong> Parameter `name` (reflected) is reflected into the page without HTML-escaping. Reflection alone does not prove script execution — browser validation decides confirmation.</p>
+  <p><strong>Impact:</strong> Executable XSS enables session theft and actions taken as the victim. This probe only established reflection.</p>
+  <p><strong>Remediation:</strong> HTML-escape all user data in templates (context-aware encoding), set a strict Content-Security-Policy, and validate input on the server.</p>
+  <p class="ai"><strong>Remediation (rule-based reasoning):</strong> [Rule-based] HTML-escape all user data in templates (context-aware encoding), set a strict Content-Security-Policy, and validate input on the server.
+
+Hardening hint: Context-aware output encoding everywhere; deploy a strict Content-Security-Policy; HttpOnly + SameSite cookies.</p>
+  <p class="ai"><strong>Analyst note (rule-based reasoning · cluster RC-d32d52):</strong> [Rule-based] Cluster of 2 related injection findings on 127.0.0.1:8099. Fix the highest-severity confirmed item first; the rest likely share a root cause.</p>
+  <p><strong>References:</strong>
+    <a href="https://cheatsheetseries.owasp.org/cheatsheets/Cross_Site_Scripting_Prevention_Cheat_Sheet.html">https://cheatsheetseries.owasp.org/cheatsheets/Cross_Site_Scripting_Prevention_Cheat_Sheet.html</a> </p>
+  <p class="conf"><strong>Validation:</strong>
+    browser-execution → detected</p>
+  
+</div>
+
+
+<div class="finding">
+  <h3>F-373b6f — Missing Content-Security-Policy</h3>
+  <p><span class="badge Medium">Medium</span>
+     <span class="conf">confidence: detected · A02:2025 · risk 2.4</span>
+     </p>
+  <p><strong>Endpoint:</strong> <code>http://127.0.0.1:8099/</code>
+     
+     <strong>Method:</strong> <code>GET</code></p>
+  <p><strong>Description:</strong> Response headers observed across the site do not include `content-security-policy`.</p>
+  <p><strong>Impact:</strong> Weakens defense-in-depth; increases exploitability of XSS, clickjacking, protocol-downgrade and MIME-confusion attacks.</p>
+  <p><strong>Remediation:</strong> Deploy a restrictive Content-Security-Policy (start with default-src &#39;self&#39;, add nonces/hashes for inline scripts) to bound XSS impact.</p>
+  <p class="ai"><strong>Remediation (rule-based reasoning):</strong> [Rule-based] Deploy a restrictive Content-Security-Policy (start with default-src &#39;self&#39;, add nonces/hashes for inline scripts) to bound XSS impact.</p>
+  <p class="ai"><strong>Analyst note (rule-based reasoning · cluster RC-bbc028):</strong> [Rule-based] Cluster of 7 related transport findings on 127.0.0.1:8099. Fix the highest-severity confirmed item first; the rest likely share a root cause.</p>
+  <p><strong>References:</strong>
+    <a href="https://owasp.org/Top10/A02_2025-Security_Misconfiguration/">https://owasp.org/Top10/A02_2025-Security_Misconfiguration/</a> </p>
+  <p class="conf"><strong>Validation:</strong>
+    passive-observation → detected</p>
+  
+</div>
+
+
+<div class="finding">
+  <h3>F-940a33 — Cookie `guest_id` missing HttpOnly flag</h3>
+  <p><span class="badge Medium">Medium</span>
+     <span class="conf">confidence: detected · A02:2025 · risk 2.4</span>
+     </p>
+  <p><strong>Endpoint:</strong> <code>http://127.0.0.1:8099/</code>
+     <strong>Parameter:</strong> <code>guest_id</code>
+     <strong>Method:</strong> <code>GET</code></p>
+  <p><strong>Description:</strong> Set-Cookie for `guest_id` was observed without the expected flag: missing HttpOnly flag.</p>
+  <p><strong>Impact:</strong> Session cookies without HttpOnly are exfiltratable via XSS; without Secure they can leak over HTTP; weak SameSite eases CSRF.</p>
+  <p><strong>Remediation:</strong> Set HttpOnly so JavaScript cannot read the cookie; this bounds XSS session theft.</p>
+  <p class="ai"><strong>Remediation (rule-based reasoning):</strong> [Rule-based] Set HttpOnly so JavaScript cannot read the cookie; this bounds XSS session theft.</p>
+  <p class="ai"><strong>Analyst note (rule-based reasoning · cluster RC-bbc028):</strong> [Rule-based] Cluster of 7 related transport findings on 127.0.0.1:8099. Fix the highest-severity confirmed item first; the rest likely share a root cause.</p>
+  <p><strong>References:</strong>
+    <a href="https://owasp.org/Top10/A02_2025-Security_Misconfiguration/">https://owasp.org/Top10/A02_2025-Security_Misconfiguration/</a> </p>
+  <p class="conf"><strong>Validation:</strong>
+    passive-observation → detected</p>
+  
+</div>
+
+
+<div class="finding">
+  <h3>F-a05d50 — Stack trace / debug output exposed</h3>
+  <p><span class="badge Medium">Medium</span>
+     <span class="conf">confidence: detected · A02:2025 · risk 2.4</span>
+     </p>
+  <p><strong>Endpoint:</strong> <code>http://127.0.0.1:8099/debug</code>
+     
+     <strong>Method:</strong> <code>GET</code></p>
+  <p><strong>Description:</strong> Response body contains what looks like a stack trace or debug output.</p>
+  <p><strong>Impact:</strong> Leaks code paths, library versions and internal structure.</p>
+  <p><strong>Remediation:</strong> Disable debug mode in production; return generic error pages; log details server-side only.</p>
+  <p class="ai"><strong>Remediation (rule-based reasoning):</strong> [Rule-based] Disable debug mode in production; return generic error pages; log details server-side only.</p>
+  <p class="ai"><strong>Analyst note (rule-based reasoning · cluster RC-8b394c):</strong> [Rule-based] Cluster of 2 related info findings on 127.0.0.1:8099. Fix the highest-severity confirmed item first; the rest likely share a root cause.</p>
+  <p><strong>References:</strong>
+    <a href="https://owasp.org/Top10/A02_2025-Security_Misconfiguration/">https://owasp.org/Top10/A02_2025-Security_Misconfiguration/</a> </p>
+  <p class="conf"><strong>Validation:</strong>
+    passive-observation → detected</p>
+  
+</div>
+
+
+<div class="finding">
+  <h3>F-0a3d34 — Open redirect (canary reflected in Location)</h3>
+  <p><span class="badge Medium">Medium</span>
+     <span class="conf">confidence: detected · A01:2025 · risk 2.4</span>
+     </p>
+  <p><strong>Endpoint:</strong> <code>http://127.0.0.1:8099/go?next=/about</code>
+     <strong>Parameter:</strong> <code>next</code>
+     <strong>Method:</strong> <code>GET</code></p>
+  <p><strong>Description:</strong> Parameter `next` reflected the inert canary URL into the redirect Location header (302 -&gt; https://open-redirect-canary-f5d4f27abd81.invalid/sentinel).</p>
+  <p><strong>Impact:</strong> Attackers abuse open redirects for phishing and OAuth-token theft; canary domain is non-resolving so this probe was inert.</p>
+  <p><strong>Remediation:</strong> Validate redirect targets against an allowlist of relative paths or known-good hosts; never redirect to arbitrary user input.</p>
+  <p class="ai"><strong>Remediation (rule-based reasoning):</strong> [Rule-based] Validate redirect targets against an allowlist of relative paths or known-good hosts; never redirect to arbitrary user input.</p>
+  <p class="ai"><strong>Analyst note (rule-based reasoning · cluster RC-9d0875):</strong> [Rule-based] Cluster of 2 related transport findings on 127.0.0.1:8099. Fix the highest-severity confirmed item first; the rest likely share a root cause.</p>
+  <p><strong>References:</strong>
+    <a href="https://cheatsheetseries.owasp.org/cheatsheets/Unvalidated_Redirects_and_Forwards_Cheat_Sheet.html">https://cheatsheetseries.owasp.org/cheatsheets/Unvalidated_Redirects_and_Forwards_Cheat_Sheet.html</a> </p>
+  <p class="conf"><strong>Validation:</strong>
+    canary-location-reflection → detected</p>
+  
+</div>
+
+
+<div class="finding">
+  <h3>F-9dfc8b — Missing X-Frame-Options</h3>
+  <p><span class="badge Low">Low</span>
+     <span class="conf">confidence: detected · A02:2025 · risk 0.9</span>
+     </p>
+  <p><strong>Endpoint:</strong> <code>http://127.0.0.1:8099/</code>
+     
+     <strong>Method:</strong> <code>GET</code></p>
+  <p><strong>Description:</strong> Response headers observed across the site do not include `x-frame-options`.</p>
+  <p><strong>Impact:</strong> Weakens defense-in-depth; increases exploitability of XSS, clickjacking, protocol-downgrade and MIME-confusion attacks.</p>
+  <p><strong>Remediation:</strong> Send X-Frame-Options: DENY (or SAMEORIGIN) or use frame-ancestors in CSP to prevent clickjacking.</p>
+  <p class="ai"><strong>Remediation (rule-based reasoning):</strong> [Rule-based] Send X-Frame-Options: DENY (or SAMEORIGIN) or use frame-ancestors in CSP to prevent clickjacking.</p>
+  <p class="ai"><strong>Analyst note (rule-based reasoning · cluster RC-bbc028):</strong> [Rule-based] Cluster of 7 related transport findings on 127.0.0.1:8099. Fix the highest-severity confirmed item first; the rest likely share a root cause.</p>
+  <p><strong>References:</strong>
+    <a href="https://owasp.org/Top10/A02_2025-Security_Misconfiguration/">https://owasp.org/Top10/A02_2025-Security_Misconfiguration/</a> </p>
+  <p class="conf"><strong>Validation:</strong>
+    passive-observation → detected</p>
+  
+</div>
+
+
+<div class="finding">
+  <h3>F-3d6a99 — Missing X-Content-Type-Options</h3>
+  <p><span class="badge Low">Low</span>
+     <span class="conf">confidence: detected · A02:2025 · risk 0.9</span>
+     </p>
+  <p><strong>Endpoint:</strong> <code>http://127.0.0.1:8099/</code>
+     
+     <strong>Method:</strong> <code>GET</code></p>
+  <p><strong>Description:</strong> Response headers observed across the site do not include `x-content-type-options`.</p>
+  <p><strong>Impact:</strong> Weakens defense-in-depth; increases exploitability of XSS, clickjacking, protocol-downgrade and MIME-confusion attacks.</p>
+  <p><strong>Remediation:</strong> Send X-Content-Type-Options: nosniff so browsers don&#39;t MIME-sniff responses into executable content.</p>
+  <p class="ai"><strong>Remediation (rule-based reasoning):</strong> [Rule-based] Send X-Content-Type-Options: nosniff so browsers don&#39;t MIME-sniff responses into executable content.</p>
+  <p class="ai"><strong>Analyst note (rule-based reasoning · cluster RC-bbc028):</strong> [Rule-based] Cluster of 7 related transport findings on 127.0.0.1:8099. Fix the highest-severity confirmed item first; the rest likely share a root cause.</p>
+  <p><strong>References:</strong>
+    <a href="https://owasp.org/Top10/A02_2025-Security_Misconfiguration/">https://owasp.org/Top10/A02_2025-Security_Misconfiguration/</a> </p>
+  <p class="conf"><strong>Validation:</strong>
+    passive-observation → detected</p>
+  
+</div>
+
+
+<div class="finding">
+  <h3>F-a9e9ae — CORS allows any origin (no credentials)</h3>
+  <p><span class="badge Low">Low</span>
+     <span class="conf">confidence: detected · A02:2025 · risk 0.9</span>
+     </p>
+  <p><strong>Endpoint:</strong> <code>http://127.0.0.1:8099/</code>
+     
+     <strong>Method:</strong> <code>GET</code></p>
+  <p><strong>Description:</strong> Response includes Access-Control-Allow-Origin: *.</p>
+  <p><strong>Impact:</strong> Any origin may read responses. Low risk without credentials, but review whether public cross-origin reads are intended.</p>
+  <p><strong>Remediation:</strong> Reflect only allowlisted origins, add Vary: Origin, and never combine `*` with credentials.</p>
+  <p class="ai"><strong>Remediation (rule-based reasoning):</strong> [Rule-based] Reflect only allowlisted origins, add Vary: Origin, and never combine `*` with credentials.</p>
+  <p class="ai"><strong>Analyst note (rule-based reasoning · cluster RC-bbc028):</strong> [Rule-based] Cluster of 7 related transport findings on 127.0.0.1:8099. Fix the highest-severity confirmed item first; the rest likely share a root cause.</p>
+  <p><strong>References:</strong>
+    <a href="https://owasp.org/Top10/A02_2025-Security_Misconfiguration/">https://owasp.org/Top10/A02_2025-Security_Misconfiguration/</a> </p>
+  <p class="conf"><strong>Validation:</strong>
+    passive-observation → detected</p>
+  
+</div>
+
+
+<div class="finding">
+  <h3>F-16a4de — CORS allows any origin (no credentials)</h3>
+  <p><span class="badge Low">Low</span>
+     <span class="conf">confidence: detected · A02:2025 · risk 0.9</span>
+     </p>
+  <p><strong>Endpoint:</strong> <code>http://127.0.0.1:8099/login</code>
+     
+     <strong>Method:</strong> <code>GET</code></p>
+  <p><strong>Description:</strong> Response includes Access-Control-Allow-Origin: *.</p>
+  <p><strong>Impact:</strong> Any origin may read responses. Low risk without credentials, but review whether public cross-origin reads are intended.</p>
+  <p><strong>Remediation:</strong> Reflect only allowlisted origins, add Vary: Origin, and never combine `*` with credentials.</p>
+  <p class="ai"><strong>Remediation (rule-based reasoning):</strong> [Rule-based] Reflect only allowlisted origins, add Vary: Origin, and never combine `*` with credentials.</p>
+  
+  <p><strong>References:</strong>
+    <a href="https://owasp.org/Top10/A02_2025-Security_Misconfiguration/">https://owasp.org/Top10/A02_2025-Security_Misconfiguration/</a> </p>
+  <p class="conf"><strong>Validation:</strong>
+    passive-observation → detected</p>
+  
+</div>
+
+
+<div class="finding">
+  <h3>F-296c76 — CORS allows any origin (no credentials)</h3>
+  <p><span class="badge Low">Low</span>
+     <span class="conf">confidence: detected · A02:2025 · risk 0.9</span>
+     </p>
+  <p><strong>Endpoint:</strong> <code>http://127.0.0.1:8099/about</code>
+     
+     <strong>Method:</strong> <code>GET</code></p>
+  <p><strong>Description:</strong> Response includes Access-Control-Allow-Origin: *.</p>
+  <p><strong>Impact:</strong> Any origin may read responses. Low risk without credentials, but review whether public cross-origin reads are intended.</p>
+  <p><strong>Remediation:</strong> Reflect only allowlisted origins, add Vary: Origin, and never combine `*` with credentials.</p>
+  <p class="ai"><strong>Remediation (rule-based reasoning):</strong> [Rule-based] Reflect only allowlisted origins, add Vary: Origin, and never combine `*` with credentials.</p>
+  
+  <p><strong>References:</strong>
+    <a href="https://owasp.org/Top10/A02_2025-Security_Misconfiguration/">https://owasp.org/Top10/A02_2025-Security_Misconfiguration/</a> </p>
+  <p class="conf"><strong>Validation:</strong>
+    passive-observation → detected</p>
+  
+</div>
+
+
+<div class="finding">
+  <h3>F-66fe70 — CORS allows any origin (no credentials)</h3>
+  <p><span class="badge Low">Low</span>
+     <span class="conf">confidence: detected · A02:2025 · risk 0.9</span>
+     </p>
+  <p><strong>Endpoint:</strong> <code>http://127.0.0.1:8099/go?next=/about</code>
+     
+     <strong>Method:</strong> <code>GET</code></p>
+  <p><strong>Description:</strong> Response includes Access-Control-Allow-Origin: *.</p>
+  <p><strong>Impact:</strong> Any origin may read responses. Low risk without credentials, but review whether public cross-origin reads are intended.</p>
+  <p><strong>Remediation:</strong> Reflect only allowlisted origins, add Vary: Origin, and never combine `*` with credentials.</p>
+  <p class="ai"><strong>Remediation (rule-based reasoning):</strong> [Rule-based] Reflect only allowlisted origins, add Vary: Origin, and never combine `*` with credentials.</p>
+  <p class="ai"><strong>Analyst note (rule-based reasoning · cluster RC-9d0875):</strong> [Rule-based] Cluster of 2 related transport findings on 127.0.0.1:8099. Fix the highest-severity confirmed item first; the rest likely share a root cause.</p>
+  <p><strong>References:</strong>
+    <a href="https://owasp.org/Top10/A02_2025-Security_Misconfiguration/">https://owasp.org/Top10/A02_2025-Security_Misconfiguration/</a> </p>
+  <p class="conf"><strong>Validation:</strong>
+    passive-observation → detected</p>
+  
+</div>
+
+
+<div class="finding">
+  <h3>F-6ead62 — CORS allows any origin (no credentials)</h3>
+  <p><span class="badge Low">Low</span>
+     <span class="conf">confidence: detected · A02:2025 · risk 0.9</span>
+     </p>
+  <p><strong>Endpoint:</strong> <code>http://127.0.0.1:8099/debug</code>
+     
+     <strong>Method:</strong> <code>GET</code></p>
+  <p><strong>Description:</strong> Response includes Access-Control-Allow-Origin: *.</p>
+  <p><strong>Impact:</strong> Any origin may read responses. Low risk without credentials, but review whether public cross-origin reads are intended.</p>
+  <p><strong>Remediation:</strong> Reflect only allowlisted origins, add Vary: Origin, and never combine `*` with credentials.</p>
+  <p class="ai"><strong>Remediation (rule-based reasoning):</strong> [Rule-based] Reflect only allowlisted origins, add Vary: Origin, and never combine `*` with credentials.</p>
+  
+  <p><strong>References:</strong>
+    <a href="https://owasp.org/Top10/A02_2025-Security_Misconfiguration/">https://owasp.org/Top10/A02_2025-Security_Misconfiguration/</a> </p>
+  <p class="conf"><strong>Validation:</strong>
+    passive-observation → detected</p>
+  
+</div>
+
+
+<div class="finding">
+  <h3>F-674299 — CORS allows any origin (no credentials)</h3>
+  <p><span class="badge Low">Low</span>
+     <span class="conf">confidence: detected · A02:2025 · risk 0.9</span>
+     </p>
+  <p><strong>Endpoint:</strong> <code>http://127.0.0.1:8099/search?q=book</code>
+     
+     <strong>Method:</strong> <code>GET</code></p>
+  <p><strong>Description:</strong> Response includes Access-Control-Allow-Origin: *.</p>
+  <p><strong>Impact:</strong> Any origin may read responses. Low risk without credentials, but review whether public cross-origin reads are intended.</p>
+  <p><strong>Remediation:</strong> Reflect only allowlisted origins, add Vary: Origin, and never combine `*` with credentials.</p>
+  <p class="ai"><strong>Remediation (rule-based reasoning):</strong> [Rule-based] Reflect only allowlisted origins, add Vary: Origin, and never combine `*` with credentials.</p>
+  
+  <p><strong>References:</strong>
+    <a href="https://owasp.org/Top10/A02_2025-Security_Misconfiguration/">https://owasp.org/Top10/A02_2025-Security_Misconfiguration/</a> </p>
+  <p class="conf"><strong>Validation:</strong>
+    passive-observation → detected</p>
+  
+</div>
+
+
+<div class="finding">
+  <h3>F-e2ed73 — CORS allows any origin (no credentials)</h3>
+  <p><span class="badge Low">Low</span>
+     <span class="conf">confidence: detected · A02:2025 · risk 0.9</span>
+     </p>
+  <p><strong>Endpoint:</strong> <code>http://127.0.0.1:8099/greet?name=visitor</code>
+     
+     <strong>Method:</strong> <code>GET</code></p>
+  <p><strong>Description:</strong> Response includes Access-Control-Allow-Origin: *.</p>
+  <p><strong>Impact:</strong> Any origin may read responses. Low risk without credentials, but review whether public cross-origin reads are intended.</p>
+  <p><strong>Remediation:</strong> Reflect only allowlisted origins, add Vary: Origin, and never combine `*` with credentials.</p>
+  <p class="ai"><strong>Remediation (rule-based reasoning):</strong> [Rule-based] Reflect only allowlisted origins, add Vary: Origin, and never combine `*` with credentials.</p>
+  
+  <p><strong>References:</strong>
+    <a href="https://owasp.org/Top10/A02_2025-Security_Misconfiguration/">https://owasp.org/Top10/A02_2025-Security_Misconfiguration/</a> </p>
+  <p class="conf"><strong>Validation:</strong>
+    passive-observation → detected</p>
+  
+</div>
+
+
+<div class="finding">
+  <h3>F-a83c5e — CORS allows any origin (no credentials)</h3>
+  <p><span class="badge Low">Low</span>
+     <span class="conf">confidence: detected · A02:2025 · risk 0.9</span>
+     </p>
+  <p><strong>Endpoint:</strong> <code>http://127.0.0.1:8099/echo?msg=hi</code>
+     
+     <strong>Method:</strong> <code>GET</code></p>
+  <p><strong>Description:</strong> Response includes Access-Control-Allow-Origin: *.</p>
+  <p><strong>Impact:</strong> Any origin may read responses. Low risk without credentials, but review whether public cross-origin reads are intended.</p>
+  <p><strong>Remediation:</strong> Reflect only allowlisted origins, add Vary: Origin, and never combine `*` with credentials.</p>
+  <p class="ai"><strong>Remediation (rule-based reasoning):</strong> [Rule-based] Reflect only allowlisted origins, add Vary: Origin, and never combine `*` with credentials.</p>
+  
+  <p><strong>References:</strong>
+    <a href="https://owasp.org/Top10/A02_2025-Security_Misconfiguration/">https://owasp.org/Top10/A02_2025-Security_Misconfiguration/</a> </p>
+  <p class="conf"><strong>Validation:</strong>
+    passive-observation → detected</p>
+  
+</div>
+
+
+<div class="finding">
+  <h3>F-c284fa — CORS allows any origin (no credentials)</h3>
+  <p><span class="badge Low">Low</span>
+     <span class="conf">confidence: detected · A02:2025 · risk 0.9</span>
+     </p>
+  <p><strong>Endpoint:</strong> <code>http://127.0.0.1:8099/guestbook</code>
+     
+     <strong>Method:</strong> <code>GET</code></p>
+  <p><strong>Description:</strong> Response includes Access-Control-Allow-Origin: *.</p>
+  <p><strong>Impact:</strong> Any origin may read responses. Low risk without credentials, but review whether public cross-origin reads are intended.</p>
+  <p><strong>Remediation:</strong> Reflect only allowlisted origins, add Vary: Origin, and never combine `*` with credentials.</p>
+  <p class="ai"><strong>Remediation (rule-based reasoning):</strong> [Rule-based] Reflect only allowlisted origins, add Vary: Origin, and never combine `*` with credentials.</p>
+  
+  <p><strong>References:</strong>
+    <a href="https://owasp.org/Top10/A02_2025-Security_Misconfiguration/">https://owasp.org/Top10/A02_2025-Security_Misconfiguration/</a> </p>
+  <p class="conf"><strong>Validation:</strong>
+    passive-observation → detected</p>
+  
+</div>
+
+
+<div class="finding">
+  <h3>F-580260 — CORS allows any origin (no credentials)</h3>
+  <p><span class="badge Low">Low</span>
+     <span class="conf">confidence: detected · A02:2025 · risk 0.9</span>
+     </p>
+  <p><strong>Endpoint:</strong> <code>http://127.0.0.1:8099/files?name=readme.txt</code>
+     
+     <strong>Method:</strong> <code>GET</code></p>
+  <p><strong>Description:</strong> Response includes Access-Control-Allow-Origin: *.</p>
+  <p><strong>Impact:</strong> Any origin may read responses. Low risk without credentials, but review whether public cross-origin reads are intended.</p>
+  <p><strong>Remediation:</strong> Reflect only allowlisted origins, add Vary: Origin, and never combine `*` with credentials.</p>
+  <p class="ai"><strong>Remediation (rule-based reasoning):</strong> [Rule-based] Reflect only allowlisted origins, add Vary: Origin, and never combine `*` with credentials.</p>
+  
+  <p><strong>References:</strong>
+    <a href="https://owasp.org/Top10/A02_2025-Security_Misconfiguration/">https://owasp.org/Top10/A02_2025-Security_Misconfiguration/</a> </p>
+  <p class="conf"><strong>Validation:</strong>
+    passive-observation → detected</p>
+  
+</div>
+
+
+<div class="finding">
+  <h3>F-24132a — CORS allows any origin (no credentials)</h3>
+  <p><span class="badge Low">Low</span>
+     <span class="conf">confidence: detected · A02:2025 · risk 0.9</span>
+     </p>
+  <p><strong>Endpoint:</strong> <code>http://127.0.0.1:8099/webhook</code>
+     
+     <strong>Method:</strong> <code>GET</code></p>
+  <p><strong>Description:</strong> Response includes Access-Control-Allow-Origin: *.</p>
+  <p><strong>Impact:</strong> Any origin may read responses. Low risk without credentials, but review whether public cross-origin reads are intended.</p>
+  <p><strong>Remediation:</strong> Reflect only allowlisted origins, add Vary: Origin, and never combine `*` with credentials.</p>
+  <p class="ai"><strong>Remediation (rule-based reasoning):</strong> [Rule-based] Reflect only allowlisted origins, add Vary: Origin, and never combine `*` with credentials.</p>
+  
+  <p><strong>References:</strong>
+    <a href="https://owasp.org/Top10/A02_2025-Security_Misconfiguration/">https://owasp.org/Top10/A02_2025-Security_Misconfiguration/</a> </p>
+  <p class="conf"><strong>Validation:</strong>
+    passive-observation → detected</p>
+  
+</div>
+
+
+<div class="finding">
+  <h3>F-3c1376 — CORS allows any origin (no credentials)</h3>
+  <p><span class="badge Low">Low</span>
+     <span class="conf">confidence: detected · A02:2025 · risk 0.9</span>
+     </p>
+  <p><strong>Endpoint:</strong> <code>http://127.0.0.1:8099/xml</code>
+     
+     <strong>Method:</strong> <code>GET</code></p>
+  <p><strong>Description:</strong> Response includes Access-Control-Allow-Origin: *.</p>
+  <p><strong>Impact:</strong> Any origin may read responses. Low risk without credentials, but review whether public cross-origin reads are intended.</p>
+  <p><strong>Remediation:</strong> Reflect only allowlisted origins, add Vary: Origin, and never combine `*` with credentials.</p>
+  <p class="ai"><strong>Remediation (rule-based reasoning):</strong> [Rule-based] Reflect only allowlisted origins, add Vary: Origin, and never combine `*` with credentials.</p>
+  
+  <p><strong>References:</strong>
+    <a href="https://owasp.org/Top10/A02_2025-Security_Misconfiguration/">https://owasp.org/Top10/A02_2025-Security_Misconfiguration/</a> </p>
+  <p class="conf"><strong>Validation:</strong>
+    passive-observation → detected</p>
+  
+</div>
+
+
+<div class="finding">
+  <h3>F-5528a9 — CORS allows any origin (no credentials)</h3>
+  <p><span class="badge Low">Low</span>
+     <span class="conf">confidence: detected · A02:2025 · risk 0.9</span>
+     </p>
+  <p><strong>Endpoint:</strong> <code>http://127.0.0.1:8099/graphql</code>
+     
+     <strong>Method:</strong> <code>GET</code></p>
+  <p><strong>Description:</strong> Response includes Access-Control-Allow-Origin: *.</p>
+  <p><strong>Impact:</strong> Any origin may read responses. Low risk without credentials, but review whether public cross-origin reads are intended.</p>
+  <p><strong>Remediation:</strong> Reflect only allowlisted origins, add Vary: Origin, and never combine `*` with credentials.</p>
+  <p class="ai"><strong>Remediation (rule-based reasoning):</strong> [Rule-based] Reflect only allowlisted origins, add Vary: Origin, and never combine `*` with credentials.</p>
+  
+  <p><strong>References:</strong>
+    <a href="https://owasp.org/Top10/A02_2025-Security_Misconfiguration/">https://owasp.org/Top10/A02_2025-Security_Misconfiguration/</a> </p>
+  <p class="conf"><strong>Validation:</strong>
+    passive-observation → detected</p>
+  
+</div>
+
+
+<div class="finding">
+  <h3>F-01064d — CORS allows any origin (no credentials)</h3>
+  <p><span class="badge Low">Low</span>
+     <span class="conf">confidence: detected · A02:2025 · risk 0.9</span>
+     </p>
+  <p><strong>Endpoint:</strong> <code>http://127.0.0.1:8099/ping?host=127.0.0.1</code>
+     
+     <strong>Method:</strong> <code>GET</code></p>
+  <p><strong>Description:</strong> Response includes Access-Control-Allow-Origin: *.</p>
+  <p><strong>Impact:</strong> Any origin may read responses. Low risk without credentials, but review whether public cross-origin reads are intended.</p>
+  <p><strong>Remediation:</strong> Reflect only allowlisted origins, add Vary: Origin, and never combine `*` with credentials.</p>
+  <p class="ai"><strong>Remediation (rule-based reasoning):</strong> [Rule-based] Reflect only allowlisted origins, add Vary: Origin, and never combine `*` with credentials.</p>
+  
+  <p><strong>References:</strong>
+    <a href="https://owasp.org/Top10/A02_2025-Security_Misconfiguration/">https://owasp.org/Top10/A02_2025-Security_Misconfiguration/</a> </p>
+  <p class="conf"><strong>Validation:</strong>
+    passive-observation → detected</p>
+  
+</div>
+
+
+<div class="finding">
+  <h3>F-0de938 — CORS allows any origin (no credentials)</h3>
+  <p><span class="badge Low">Low</span>
+     <span class="conf">confidence: detected · A02:2025 · risk 0.9</span>
+     </p>
+  <p><strong>Endpoint:</strong> <code>http://127.0.0.1:8099/static/app.js</code>
+     
+     <strong>Method:</strong> <code>GET</code></p>
+  <p><strong>Description:</strong> Response includes Access-Control-Allow-Origin: *.</p>
+  <p><strong>Impact:</strong> Any origin may read responses. Low risk without credentials, but review whether public cross-origin reads are intended.</p>
+  <p><strong>Remediation:</strong> Reflect only allowlisted origins, add Vary: Origin, and never combine `*` with credentials.</p>
+  <p class="ai"><strong>Remediation (rule-based reasoning):</strong> [Rule-based] Reflect only allowlisted origins, add Vary: Origin, and never combine `*` with credentials.</p>
+  
+  <p><strong>References:</strong>
+    <a href="https://owasp.org/Top10/A02_2025-Security_Misconfiguration/">https://owasp.org/Top10/A02_2025-Security_Misconfiguration/</a> </p>
+  <p class="conf"><strong>Validation:</strong>
+    passive-observation → detected</p>
+  
+</div>
+
+
+<div class="finding">
+  <h3>F-96d4ba — CORS allows any origin (no credentials)</h3>
+  <p><span class="badge Low">Low</span>
+     <span class="conf">confidence: detected · A02:2025 · risk 0.9</span>
+     </p>
+  <p><strong>Endpoint:</strong> <code>http://127.0.0.1:8099/robots.txt</code>
+     
+     <strong>Method:</strong> <code>GET</code></p>
+  <p><strong>Description:</strong> Response includes Access-Control-Allow-Origin: *.</p>
+  <p><strong>Impact:</strong> Any origin may read responses. Low risk without credentials, but review whether public cross-origin reads are intended.</p>
+  <p><strong>Remediation:</strong> Reflect only allowlisted origins, add Vary: Origin, and never combine `*` with credentials.</p>
+  <p class="ai"><strong>Remediation (rule-based reasoning):</strong> [Rule-based] Reflect only allowlisted origins, add Vary: Origin, and never combine `*` with credentials.</p>
+  
+  <p><strong>References:</strong>
+    <a href="https://owasp.org/Top10/A02_2025-Security_Misconfiguration/">https://owasp.org/Top10/A02_2025-Security_Misconfiguration/</a> </p>
+  <p class="conf"><strong>Validation:</strong>
+    passive-observation → detected</p>
+  
+</div>
+
+
+<div class="finding">
+  <h3>F-e60dad — JavaScript source map exposed</h3>
+  <p><span class="badge Low">Low</span>
+     <span class="conf">confidence: detected · A02:2025 · risk 0.9</span>
+     </p>
+  <p><strong>Endpoint:</strong> <code>http://127.0.0.1:8099/static/app.js</code>
+     
+     <strong>Method:</strong> <code>GET</code></p>
+  <p><strong>Description:</strong> Source map reference found: `/static/app.js.map`.</p>
+  <p><strong>Impact:</strong> Source maps ship original source, aiding reverse engineering.</p>
+  <p><strong>Remediation:</strong> Don&#39;t deploy .map files to production, or restrict them to authenticated devs.</p>
+  <p class="ai"><strong>Remediation (rule-based reasoning):</strong> [Rule-based] Don&#39;t deploy .map files to production, or restrict them to authenticated devs.</p>
+  <p class="ai"><strong>Analyst note (rule-based reasoning · cluster RC-b5d3f3):</strong> [Rule-based] Cluster of 2 related info findings on 127.0.0.1:8099. Fix the highest-severity confirmed item first; the rest likely share a root cause.</p>
+  <p><strong>References:</strong>
+    <a href="https://owasp.org/Top10/A02_2025-Security_Misconfiguration/">https://owasp.org/Top10/A02_2025-Security_Misconfiguration/</a> </p>
+  <p class="conf"><strong>Validation:</strong>
+    passive-observation → detected</p>
+  
+</div>
+
+
+<div class="finding">
+  <h3>F-d911fe — Missing Referrer-Policy</h3>
+  <p><span class="badge Info">Info</span>
+     <span class="conf">confidence: detected · A02:2025 · risk 0.3</span>
+     </p>
+  <p><strong>Endpoint:</strong> <code>http://127.0.0.1:8099/</code>
+     
+     <strong>Method:</strong> <code>GET</code></p>
+  <p><strong>Description:</strong> Response headers observed across the site do not include `referrer-policy`.</p>
+  <p><strong>Impact:</strong> Weakens defense-in-depth; increases exploitability of XSS, clickjacking, protocol-downgrade and MIME-confusion attacks.</p>
+  <p><strong>Remediation:</strong> Send Referrer-Policy: strict-origin-when-cross-origin (or stricter) to limit URL leakage via Referer.</p>
+  <p class="ai"><strong>Remediation (rule-based reasoning):</strong> [Rule-based] Send Referrer-Policy: strict-origin-when-cross-origin (or stricter) to limit URL leakage via Referer.</p>
+  <p class="ai"><strong>Analyst note (rule-based reasoning · cluster RC-bbc028):</strong> [Rule-based] Cluster of 7 related transport findings on 127.0.0.1:8099. Fix the highest-severity confirmed item first; the rest likely share a root cause.</p>
+  <p><strong>References:</strong>
+    <a href="https://owasp.org/Top10/A02_2025-Security_Misconfiguration/">https://owasp.org/Top10/A02_2025-Security_Misconfiguration/</a> </p>
+  <p class="conf"><strong>Validation:</strong>
+    passive-observation → detected</p>
+  
+</div>
+
+
+<div class="finding">
+  <h3>F-f5f822 — Missing Permissions-Policy</h3>
+  <p><span class="badge Info">Info</span>
+     <span class="conf">confidence: detected · A02:2025 · risk 0.3</span>
+     </p>
+  <p><strong>Endpoint:</strong> <code>http://127.0.0.1:8099/</code>
+     
+     <strong>Method:</strong> <code>GET</code></p>
+  <p><strong>Description:</strong> Response headers observed across the site do not include `permissions-policy`.</p>
+  <p><strong>Impact:</strong> Weakens defense-in-depth; increases exploitability of XSS, clickjacking, protocol-downgrade and MIME-confusion attacks.</p>
+  <p><strong>Remediation:</strong> Send Permissions-Policy to disable powerful browser features (camera, mic, geolocation) the app doesn&#39;t need.</p>
+  <p class="ai"><strong>Remediation (rule-based reasoning):</strong> [Rule-based] Send Permissions-Policy to disable powerful browser features (camera, mic, geolocation) the app doesn&#39;t need.</p>
+  <p class="ai"><strong>Analyst note (rule-based reasoning · cluster RC-bbc028):</strong> [Rule-based] Cluster of 7 related transport findings on 127.0.0.1:8099. Fix the highest-severity confirmed item first; the rest likely share a root cause.</p>
+  <p><strong>References:</strong>
+    <a href="https://owasp.org/Top10/A02_2025-Security_Misconfiguration/">https://owasp.org/Top10/A02_2025-Security_Misconfiguration/</a> </p>
+  <p class="conf"><strong>Validation:</strong>
+    passive-observation → detected</p>
+  
+</div>
+
+
+<div class="finding">
+  <h3>F-2d9b7e — Server banner disclosed (`uvicorn, DemoServer/1.2.3`)</h3>
+  <p><span class="badge Info">Info</span>
+     <span class="conf">confidence: detected · A02:2025 · risk 0.3</span>
+     </p>
+  <p><strong>Endpoint:</strong> <code>http://127.0.0.1:8099/</code>
+     
+     <strong>Method:</strong> <code>GET</code></p>
+  <p><strong>Description:</strong> Response exposes software/version details via headers: `uvicorn, DemoServer/1.2.3`.</p>
+  <p><strong>Impact:</strong> Attackers use banners for targeted exploit selection.</p>
+  <p><strong>Remediation:</strong> Strip or genericize Server / X-Powered-By headers at the edge.</p>
+  <p class="ai"><strong>Remediation (rule-based reasoning):</strong> [Rule-based] Strip or genericize Server / X-Powered-By headers at the edge.</p>
+  
+  <p><strong>References:</strong>
+    <a href="https://owasp.org/Top10/A02_2025-Security_Misconfiguration/">https://owasp.org/Top10/A02_2025-Security_Misconfiguration/</a> </p>
+  <p class="conf"><strong>Validation:</strong>
+    passive-observation → detected</p>
+  
+</div>
+
+
+<div class="finding">
+  <h3>F-4a789f — Server banner disclosed (`uvicorn, DemoServer/1.2.3`)</h3>
+  <p><span class="badge Info">Info</span>
+     <span class="conf">confidence: detected · A02:2025 · risk 0.3</span>
+     </p>
+  <p><strong>Endpoint:</strong> <code>http://127.0.0.1:8099/login</code>
+     
+     <strong>Method:</strong> <code>GET</code></p>
+  <p><strong>Description:</strong> Response exposes software/version details via headers: `uvicorn, DemoServer/1.2.3`.</p>
+  <p><strong>Impact:</strong> Attackers use banners for targeted exploit selection.</p>
+  <p><strong>Remediation:</strong> Strip or genericize Server / X-Powered-By headers at the edge.</p>
+  <p class="ai"><strong>Remediation (rule-based reasoning):</strong> [Rule-based] Strip or genericize Server / X-Powered-By headers at the edge.</p>
+  
+  <p><strong>References:</strong>
+    <a href="https://owasp.org/Top10/A02_2025-Security_Misconfiguration/">https://owasp.org/Top10/A02_2025-Security_Misconfiguration/</a> </p>
+  <p class="conf"><strong>Validation:</strong>
+    passive-observation → detected</p>
+  
+</div>
+
+
+<div class="finding">
+  <h3>F-a19e42 — Server banner disclosed (`uvicorn, DemoServer/1.2.3`)</h3>
+  <p><span class="badge Info">Info</span>
+     <span class="conf">confidence: detected · A02:2025 · risk 0.3</span>
+     </p>
+  <p><strong>Endpoint:</strong> <code>http://127.0.0.1:8099/about</code>
+     
+     <strong>Method:</strong> <code>GET</code></p>
+  <p><strong>Description:</strong> Response exposes software/version details via headers: `uvicorn, DemoServer/1.2.3`.</p>
+  <p><strong>Impact:</strong> Attackers use banners for targeted exploit selection.</p>
+  <p><strong>Remediation:</strong> Strip or genericize Server / X-Powered-By headers at the edge.</p>
+  <p class="ai"><strong>Remediation (rule-based reasoning):</strong> [Rule-based] Strip or genericize Server / X-Powered-By headers at the edge.</p>
+  
+  <p><strong>References:</strong>
+    <a href="https://owasp.org/Top10/A02_2025-Security_Misconfiguration/">https://owasp.org/Top10/A02_2025-Security_Misconfiguration/</a> </p>
+  <p class="conf"><strong>Validation:</strong>
+    passive-observation → detected</p>
+  
+</div>
+
+
+<div class="finding">
+  <h3>F-e9f7f5 — Server banner disclosed (`uvicorn, DemoServer/1.2.3`)</h3>
+  <p><span class="badge Info">Info</span>
+     <span class="conf">confidence: detected · A02:2025 · risk 0.3</span>
+     </p>
+  <p><strong>Endpoint:</strong> <code>http://127.0.0.1:8099/debug</code>
+     
+     <strong>Method:</strong> <code>GET</code></p>
+  <p><strong>Description:</strong> Response exposes software/version details via headers: `uvicorn, DemoServer/1.2.3`.</p>
+  <p><strong>Impact:</strong> Attackers use banners for targeted exploit selection.</p>
+  <p><strong>Remediation:</strong> Strip or genericize Server / X-Powered-By headers at the edge.</p>
+  <p class="ai"><strong>Remediation (rule-based reasoning):</strong> [Rule-based] Strip or genericize Server / X-Powered-By headers at the edge.</p>
+  <p class="ai"><strong>Analyst note (rule-based reasoning · cluster RC-8b394c):</strong> [Rule-based] Cluster of 2 related info findings on 127.0.0.1:8099. Fix the highest-severity confirmed item first; the rest likely share a root cause.</p>
+  <p><strong>References:</strong>
+    <a href="https://owasp.org/Top10/A02_2025-Security_Misconfiguration/">https://owasp.org/Top10/A02_2025-Security_Misconfiguration/</a> </p>
+  <p class="conf"><strong>Validation:</strong>
+    passive-observation → detected</p>
+  
+</div>
+
+
+<div class="finding">
+  <h3>F-3a387b — Server banner disclosed (`uvicorn, DemoServer/1.2.3`)</h3>
+  <p><span class="badge Info">Info</span>
+     <span class="conf">confidence: detected · A02:2025 · risk 0.3</span>
+     </p>
+  <p><strong>Endpoint:</strong> <code>http://127.0.0.1:8099/api/me</code>
+     
+     <strong>Method:</strong> <code>GET</code></p>
+  <p><strong>Description:</strong> Response exposes software/version details via headers: `uvicorn, DemoServer/1.2.3`.</p>
+  <p><strong>Impact:</strong> Attackers use banners for targeted exploit selection.</p>
+  <p><strong>Remediation:</strong> Strip or genericize Server / X-Powered-By headers at the edge.</p>
+  <p class="ai"><strong>Remediation (rule-based reasoning):</strong> [Rule-based] Strip or genericize Server / X-Powered-By headers at the edge.</p>
+  
+  <p><strong>References:</strong>
+    <a href="https://owasp.org/Top10/A02_2025-Security_Misconfiguration/">https://owasp.org/Top10/A02_2025-Security_Misconfiguration/</a> </p>
+  <p class="conf"><strong>Validation:</strong>
+    passive-observation → detected</p>
+  
+</div>
+
+
+<div class="finding">
+  <h3>F-7fcf3d — Server banner disclosed (`uvicorn, DemoServer/1.2.3`)</h3>
+  <p><span class="badge Info">Info</span>
+     <span class="conf">confidence: detected · A02:2025 · risk 0.3</span>
+     </p>
+  <p><strong>Endpoint:</strong> <code>http://127.0.0.1:8099/search?q=book</code>
+     
+     <strong>Method:</strong> <code>GET</code></p>
+  <p><strong>Description:</strong> Response exposes software/version details via headers: `uvicorn, DemoServer/1.2.3`.</p>
+  <p><strong>Impact:</strong> Attackers use banners for targeted exploit selection.</p>
+  <p><strong>Remediation:</strong> Strip or genericize Server / X-Powered-By headers at the edge.</p>
+  <p class="ai"><strong>Remediation (rule-based reasoning):</strong> [Rule-based] Strip or genericize Server / X-Powered-By headers at the edge.</p>
+  
+  <p><strong>References:</strong>
+    <a href="https://owasp.org/Top10/A02_2025-Security_Misconfiguration/">https://owasp.org/Top10/A02_2025-Security_Misconfiguration/</a> </p>
+  <p class="conf"><strong>Validation:</strong>
+    passive-observation → detected</p>
+  
+</div>
+
+
+<div class="finding">
+  <h3>F-6cc0a5 — Server banner disclosed (`uvicorn, DemoServer/1.2.3`)</h3>
+  <p><span class="badge Info">Info</span>
+     <span class="conf">confidence: detected · A02:2025 · risk 0.3</span>
+     </p>
+  <p><strong>Endpoint:</strong> <code>http://127.0.0.1:8099/greet?name=visitor</code>
+     
+     <strong>Method:</strong> <code>GET</code></p>
+  <p><strong>Description:</strong> Response exposes software/version details via headers: `uvicorn, DemoServer/1.2.3`.</p>
+  <p><strong>Impact:</strong> Attackers use banners for targeted exploit selection.</p>
+  <p><strong>Remediation:</strong> Strip or genericize Server / X-Powered-By headers at the edge.</p>
+  <p class="ai"><strong>Remediation (rule-based reasoning):</strong> [Rule-based] Strip or genericize Server / X-Powered-By headers at the edge.</p>
+  
+  <p><strong>References:</strong>
+    <a href="https://owasp.org/Top10/A02_2025-Security_Misconfiguration/">https://owasp.org/Top10/A02_2025-Security_Misconfiguration/</a> </p>
+  <p class="conf"><strong>Validation:</strong>
+    passive-observation → detected</p>
+  
+</div>
+
+
+<div class="finding">
+  <h3>F-154fc1 — Server banner disclosed (`uvicorn, DemoServer/1.2.3`)</h3>
+  <p><span class="badge Info">Info</span>
+     <span class="conf">confidence: detected · A02:2025 · risk 0.3</span>
+     </p>
+  <p><strong>Endpoint:</strong> <code>http://127.0.0.1:8099/echo?msg=hi</code>
+     
+     <strong>Method:</strong> <code>GET</code></p>
+  <p><strong>Description:</strong> Response exposes software/version details via headers: `uvicorn, DemoServer/1.2.3`.</p>
+  <p><strong>Impact:</strong> Attackers use banners for targeted exploit selection.</p>
+  <p><strong>Remediation:</strong> Strip or genericize Server / X-Powered-By headers at the edge.</p>
+  <p class="ai"><strong>Remediation (rule-based reasoning):</strong> [Rule-based] Strip or genericize Server / X-Powered-By headers at the edge.</p>
+  
+  <p><strong>References:</strong>
+    <a href="https://owasp.org/Top10/A02_2025-Security_Misconfiguration/">https://owasp.org/Top10/A02_2025-Security_Misconfiguration/</a> </p>
+  <p class="conf"><strong>Validation:</strong>
+    passive-observation → detected</p>
+  
+</div>
+
+
+<div class="finding">
+  <h3>F-c6e188 — Server banner disclosed (`uvicorn, DemoServer/1.2.3`)</h3>
+  <p><span class="badge Info">Info</span>
+     <span class="conf">confidence: detected · A02:2025 · risk 0.3</span>
+     </p>
+  <p><strong>Endpoint:</strong> <code>http://127.0.0.1:8099/guestbook</code>
+     
+     <strong>Method:</strong> <code>GET</code></p>
+  <p><strong>Description:</strong> Response exposes software/version details via headers: `uvicorn, DemoServer/1.2.3`.</p>
+  <p><strong>Impact:</strong> Attackers use banners for targeted exploit selection.</p>
+  <p><strong>Remediation:</strong> Strip or genericize Server / X-Powered-By headers at the edge.</p>
+  <p class="ai"><strong>Remediation (rule-based reasoning):</strong> [Rule-based] Strip or genericize Server / X-Powered-By headers at the edge.</p>
+  
+  <p><strong>References:</strong>
+    <a href="https://owasp.org/Top10/A02_2025-Security_Misconfiguration/">https://owasp.org/Top10/A02_2025-Security_Misconfiguration/</a> </p>
+  <p class="conf"><strong>Validation:</strong>
+    passive-observation → detected</p>
+  
+</div>
+
+
+<div class="finding">
+  <h3>F-48c458 — Server banner disclosed (`uvicorn, DemoServer/1.2.3`)</h3>
+  <p><span class="badge Info">Info</span>
+     <span class="conf">confidence: detected · A02:2025 · risk 0.3</span>
+     </p>
+  <p><strong>Endpoint:</strong> <code>http://127.0.0.1:8099/files?name=readme.txt</code>
+     
+     <strong>Method:</strong> <code>GET</code></p>
+  <p><strong>Description:</strong> Response exposes software/version details via headers: `uvicorn, DemoServer/1.2.3`.</p>
+  <p><strong>Impact:</strong> Attackers use banners for targeted exploit selection.</p>
+  <p><strong>Remediation:</strong> Strip or genericize Server / X-Powered-By headers at the edge.</p>
+  <p class="ai"><strong>Remediation (rule-based reasoning):</strong> [Rule-based] Strip or genericize Server / X-Powered-By headers at the edge.</p>
+  <p class="ai"><strong>Analyst note (rule-based reasoning · cluster RC-bdf745):</strong> [Rule-based] Cluster of 2 related info findings on 127.0.0.1:8099. Fix the highest-severity confirmed item first; the rest likely share a root cause.</p>
+  <p><strong>References:</strong>
+    <a href="https://owasp.org/Top10/A02_2025-Security_Misconfiguration/">https://owasp.org/Top10/A02_2025-Security_Misconfiguration/</a> </p>
+  <p class="conf"><strong>Validation:</strong>
+    passive-observation → detected</p>
+  
+</div>
+
+
+<div class="finding">
+  <h3>F-8c80b5 — Server banner disclosed (`uvicorn, DemoServer/1.2.3`)</h3>
+  <p><span class="badge Info">Info</span>
+     <span class="conf">confidence: detected · A02:2025 · risk 0.3</span>
+     </p>
+  <p><strong>Endpoint:</strong> <code>http://127.0.0.1:8099/webhook</code>
+     
+     <strong>Method:</strong> <code>GET</code></p>
+  <p><strong>Description:</strong> Response exposes software/version details via headers: `uvicorn, DemoServer/1.2.3`.</p>
+  <p><strong>Impact:</strong> Attackers use banners for targeted exploit selection.</p>
+  <p><strong>Remediation:</strong> Strip or genericize Server / X-Powered-By headers at the edge.</p>
+  <p class="ai"><strong>Remediation (rule-based reasoning):</strong> [Rule-based] Strip or genericize Server / X-Powered-By headers at the edge.</p>
+  
+  <p><strong>References:</strong>
+    <a href="https://owasp.org/Top10/A02_2025-Security_Misconfiguration/">https://owasp.org/Top10/A02_2025-Security_Misconfiguration/</a> </p>
+  <p class="conf"><strong>Validation:</strong>
+    passive-observation → detected</p>
+  
+</div>
+
+
+<div class="finding">
+  <h3>F-0a5ecf — Server banner disclosed (`uvicorn, DemoServer/1.2.3`)</h3>
+  <p><span class="badge Info">Info</span>
+     <span class="conf">confidence: detected · A02:2025 · risk 0.3</span>
+     </p>
+  <p><strong>Endpoint:</strong> <code>http://127.0.0.1:8099/xml</code>
+     
+     <strong>Method:</strong> <code>GET</code></p>
+  <p><strong>Description:</strong> Response exposes software/version details via headers: `uvicorn, DemoServer/1.2.3`.</p>
+  <p><strong>Impact:</strong> Attackers use banners for targeted exploit selection.</p>
+  <p><strong>Remediation:</strong> Strip or genericize Server / X-Powered-By headers at the edge.</p>
+  <p class="ai"><strong>Remediation (rule-based reasoning):</strong> [Rule-based] Strip or genericize Server / X-Powered-By headers at the edge.</p>
+  
+  <p><strong>References:</strong>
+    <a href="https://owasp.org/Top10/A02_2025-Security_Misconfiguration/">https://owasp.org/Top10/A02_2025-Security_Misconfiguration/</a> </p>
+  <p class="conf"><strong>Validation:</strong>
+    passive-observation → detected</p>
+  
+</div>
+
+
+<div class="finding">
+  <h3>F-76bf35 — Server banner disclosed (`uvicorn, DemoServer/1.2.3`)</h3>
+  <p><span class="badge Info">Info</span>
+     <span class="conf">confidence: detected · A02:2025 · risk 0.3</span>
+     </p>
+  <p><strong>Endpoint:</strong> <code>http://127.0.0.1:8099/graphql</code>
+     
+     <strong>Method:</strong> <code>GET</code></p>
+  <p><strong>Description:</strong> Response exposes software/version details via headers: `uvicorn, DemoServer/1.2.3`.</p>
+  <p><strong>Impact:</strong> Attackers use banners for targeted exploit selection.</p>
+  <p><strong>Remediation:</strong> Strip or genericize Server / X-Powered-By headers at the edge.</p>
+  <p class="ai"><strong>Remediation (rule-based reasoning):</strong> [Rule-based] Strip or genericize Server / X-Powered-By headers at the edge.</p>
+  
+  <p><strong>References:</strong>
+    <a href="https://owasp.org/Top10/A02_2025-Security_Misconfiguration/">https://owasp.org/Top10/A02_2025-Security_Misconfiguration/</a> </p>
+  <p class="conf"><strong>Validation:</strong>
+    passive-observation → detected</p>
+  
+</div>
+
+
+<div class="finding">
+  <h3>F-722031 — Server banner disclosed (`uvicorn, DemoServer/1.2.3`)</h3>
+  <p><span class="badge Info">Info</span>
+     <span class="conf">confidence: detected · A02:2025 · risk 0.3</span>
+     </p>
+  <p><strong>Endpoint:</strong> <code>http://127.0.0.1:8099/ping?host=127.0.0.1</code>
+     
+     <strong>Method:</strong> <code>GET</code></p>
+  <p><strong>Description:</strong> Response exposes software/version details via headers: `uvicorn, DemoServer/1.2.3`.</p>
+  <p><strong>Impact:</strong> Attackers use banners for targeted exploit selection.</p>
+  <p><strong>Remediation:</strong> Strip or genericize Server / X-Powered-By headers at the edge.</p>
+  <p class="ai"><strong>Remediation (rule-based reasoning):</strong> [Rule-based] Strip or genericize Server / X-Powered-By headers at the edge.</p>
+  
+  <p><strong>References:</strong>
+    <a href="https://owasp.org/Top10/A02_2025-Security_Misconfiguration/">https://owasp.org/Top10/A02_2025-Security_Misconfiguration/</a> </p>
+  <p class="conf"><strong>Validation:</strong>
+    passive-observation → detected</p>
+  
+</div>
+
+
+<div class="finding">
+  <h3>F-a792bf — Server banner disclosed (`uvicorn, DemoServer/1.2.3`)</h3>
+  <p><span class="badge Info">Info</span>
+     <span class="conf">confidence: detected · A02:2025 · risk 0.3</span>
+     </p>
+  <p><strong>Endpoint:</strong> <code>http://127.0.0.1:8099/static/app.js</code>
+     
+     <strong>Method:</strong> <code>GET</code></p>
+  <p><strong>Description:</strong> Response exposes software/version details via headers: `uvicorn, DemoServer/1.2.3`.</p>
+  <p><strong>Impact:</strong> Attackers use banners for targeted exploit selection.</p>
+  <p><strong>Remediation:</strong> Strip or genericize Server / X-Powered-By headers at the edge.</p>
+  <p class="ai"><strong>Remediation (rule-based reasoning):</strong> [Rule-based] Strip or genericize Server / X-Powered-By headers at the edge.</p>
+  <p class="ai"><strong>Analyst note (rule-based reasoning · cluster RC-b5d3f3):</strong> [Rule-based] Cluster of 2 related info findings on 127.0.0.1:8099. Fix the highest-severity confirmed item first; the rest likely share a root cause.</p>
+  <p><strong>References:</strong>
+    <a href="https://owasp.org/Top10/A02_2025-Security_Misconfiguration/">https://owasp.org/Top10/A02_2025-Security_Misconfiguration/</a> </p>
+  <p class="conf"><strong>Validation:</strong>
+    passive-observation → detected</p>
+  
+</div>
+
+
+<div class="finding">
+  <h3>F-ebe569 — Server banner disclosed (`uvicorn, DemoServer/1.2.3`)</h3>
+  <p><span class="badge Info">Info</span>
+     <span class="conf">confidence: detected · A02:2025 · risk 0.3</span>
+     </p>
+  <p><strong>Endpoint:</strong> <code>http://127.0.0.1:8099/robots.txt</code>
+     
+     <strong>Method:</strong> <code>GET</code></p>
+  <p><strong>Description:</strong> Response exposes software/version details via headers: `uvicorn, DemoServer/1.2.3`.</p>
+  <p><strong>Impact:</strong> Attackers use banners for targeted exploit selection.</p>
+  <p><strong>Remediation:</strong> Strip or genericize Server / X-Powered-By headers at the edge.</p>
+  <p class="ai"><strong>Remediation (rule-based reasoning):</strong> [Rule-based] Strip or genericize Server / X-Powered-By headers at the edge.</p>
+  <p class="ai"><strong>Analyst note (rule-based reasoning · cluster RC-b08bf4):</strong> [Rule-based] Cluster of 2 related info findings on 127.0.0.1:8099. Fix the highest-severity confirmed item first; the rest likely share a root cause.</p>
+  <p><strong>References:</strong>
+    <a href="https://owasp.org/Top10/A02_2025-Security_Misconfiguration/">https://owasp.org/Top10/A02_2025-Security_Misconfiguration/</a> </p>
+  <p class="conf"><strong>Validation:</strong>
+    passive-observation → detected</p>
+  
+</div>
+
+
+<div class="finding">
+  <h3>F-6ae521 — robots.txt / sitemap enumerated</h3>
+  <p><span class="badge Info">Info</span>
+     <span class="conf">confidence: detected · A02:2025 · risk 0.3</span>
+     </p>
+  <p><strong>Endpoint:</strong> <code>http://127.0.0.1:8099/robots.txt</code>
+     
+     <strong>Method:</strong> <code>GET</code></p>
+  <p><strong>Description:</strong> robots.txt or sitemap.xml is publicly readable; review Disallow entries for sensitive paths.</p>
+  <p><strong>Impact:</strong> Can reveal hidden/admin paths to attackers.</p>
+  <p><strong>Remediation:</strong> Keep Disallow lists minimal; don&#39;t rely on robots.txt for access control.</p>
+  <p class="ai"><strong>Remediation (rule-based reasoning):</strong> [Rule-based] Keep Disallow lists minimal; don&#39;t rely on robots.txt for access control.</p>
+  <p class="ai"><strong>Analyst note (rule-based reasoning · cluster RC-b08bf4):</strong> [Rule-based] Cluster of 2 related info findings on 127.0.0.1:8099. Fix the highest-severity confirmed item first; the rest likely share a root cause.</p>
+  <p><strong>References:</strong>
+    <a href="https://owasp.org/Top10/A02_2025-Security_Misconfiguration/">https://owasp.org/Top10/A02_2025-Security_Misconfiguration/</a> </p>
+  <p class="conf"><strong>Validation:</strong>
+    passive-observation → detected</p>
+  
+</div>
+
+
+<h2>Authenticated sessions</h2>
+
+
+<table>
+  <tr><th>Role</th><th>Login method</th><th>Username</th><th>Rank</th><th>Session</th></tr>
+  
+  <tr><td><code>anonymous</code></td><td>none</td>
+      <td>—</td><td>0</td>
+      <td><span class="badge inconclusive">not established</span></td></tr>
+  
+  <tr><td><code>user</code></td><td>form</td>
+      <td>alice</td><td>10</td>
+      <td><span class="badge denied">established</span>
+          </td></tr>
+  
+  <tr><td><code>manager</code></td><td>form</td>
+      <td>carol</td><td>20</td>
+      <td><span class="badge denied">established</span>
+          </td></tr>
+  
+  <tr><td><code>admin</code></td><td>form</td>
+      <td>dave</td><td>30</td>
+      <td><span class="badge denied">established</span>
+          </td></tr>
+  
+</table>
+<p class="conf">Session states are redacted metadata only — no credentials are stored or rendered.</p>
+
+
+<h2>Authorization matrix</h2>
+
+
+<p class="meta">116 cells probed across 4 role(s).
+</p>
+<table class="matrix">
+  <tr><th>Method</th><th>Endpoint</th>
+    <th>admin</th><th>anonymous</th><th>manager</th><th>user</th></tr>
+  
+  <tr><td><code>GET</code></td><td><code>http://127.0.0.1:8099/</code></td>
+    
+    
+    <td><span class="badge allowed">allowed 200</span>
+        </td>
+    
+    
+    <td><span class="badge allowed">allowed 200</span>
+        </td>
+    
+    
+    <td><span class="badge allowed">allowed 200</span>
+        </td>
+    
+    
+    <td><span class="badge allowed">allowed 200</span>
+        </td>
+    </tr>
+  
+  <tr><td><code>GET</code></td><td><code>http://127.0.0.1:8099/about</code></td>
+    
+    
+    <td><span class="badge allowed">allowed 200</span>
+        </td>
+    
+    
+    <td><span class="badge allowed">allowed 200</span>
+        </td>
+    
+    
+    <td><span class="badge allowed">allowed 200</span>
+        </td>
+    
+    
+    <td><span class="badge allowed">allowed 200</span>
+        </td>
+    </tr>
+  
+  <tr><td><code>GET</code></td><td><code>http://127.0.0.1:8099/api/admin/settings</code></td>
+    
+    
+    <td><span class="badge allowed">allowed 200</span>
+        </td>
+    
+    
+    <td><span class="badge denied">denied 401</span>
+        </td>
+    
+    
+    <td><span class="badge denied">denied 403</span>
+        </td>
+    
+    
+    <td><span class="badge denied">denied 403</span>
+        </td>
+    </tr>
+  
+  <tr><td><code>GET</code></td><td><code>http://127.0.0.1:8099/api/admin/users</code></td>
+    
+    
+    <td><span class="badge allowed">allowed 200</span>
+        </td>
+    
+    
+    <td><span class="badge denied">denied 401</span>
+        </td>
+    
+    
+    <td><span class="badge allowed">allowed 200</span>
+        </td>
+    
+    
+    <td><span class="badge allowed">allowed 200</span>
+        </td>
+    </tr>
+  
+  <tr><td><code>GET</code></td><td><code>http://127.0.0.1:8099/api/me</code></td>
+    
+    
+    <td><span class="badge allowed">allowed 200</span>
+        </td>
+    
+    
+    <td><span class="badge allowed">allowed 200</span>
+        </td>
+    
+    
+    <td><span class="badge allowed">allowed 200</span>
+        </td>
+    
+    
+    <td><span class="badge allowed">allowed 200</span>
+        </td>
+    </tr>
+  
+  <tr><td><code>GET</code></td><td><code>http://127.0.0.1:8099/api/orders</code></td>
+    
+    
+    <td><span class="badge allowed">allowed 200</span>
+        </td>
+    
+    
+    <td><span class="badge denied">denied 401</span>
+        </td>
+    
+    
+    <td><span class="badge allowed">allowed 200</span>
+        </td>
+    
+    
+    <td><span class="badge allowed">allowed 200</span>
+        </td>
+    </tr>
+  
+  <tr><td><code>GET</code></td><td><code>http://127.0.0.1:8099/api/orders/1</code></td>
+    
+    
+    <td><span class="badge allowed">allowed 200</span>
+        </td>
+    
+    
+    <td><span class="badge denied">denied 401</span>
+        </td>
+    
+    
+    <td><span class="badge allowed">allowed 200</span>
+        </td>
+    
+    
+    <td><span class="badge allowed">allowed 200</span>
+        </td>
+    </tr>
+  
+  <tr><td><code>GET</code></td><td><code>http://127.0.0.1:8099/api/orders/123</code></td>
+    
+    
+    <td><span class="badge allowed">allowed 200</span>
+        </td>
+    
+    
+    <td><span class="badge allowed">allowed 200</span>
+        </td>
+    
+    
+    <td><span class="badge allowed">allowed 200</span>
+        </td>
+    
+    
+    <td><span class="badge allowed">allowed 200</span>
+        </td>
+    </tr>
+  
+  <tr><td><code>GET</code></td><td><code>http://127.0.0.1:8099/api/profile</code></td>
+    
+    
+    <td><span class="badge allowed">allowed 200</span>
+        </td>
+    
+    
+    <td><span class="badge denied">denied 401</span>
+        </td>
+    
+    
+    <td><span class="badge allowed">allowed 200</span>
+        </td>
+    
+    
+    <td><span class="badge allowed">allowed 200</span>
+        </td>
+    </tr>
+  
+  <tr><td><code>GET</code></td><td><code>http://127.0.0.1:8099/api/users</code></td>
+    
+    
+    <td><span class="badge allowed">allowed 200</span>
+        </td>
+    
+    
+    <td><span class="badge allowed">allowed 200</span>
+        </td>
+    
+    
+    <td><span class="badge allowed">allowed 200</span>
+        </td>
+    
+    
+    <td><span class="badge allowed">allowed 200</span>
+        </td>
+    </tr>
+  
+  <tr><td><code>GET</code></td><td><code>http://127.0.0.1:8099/api/users/me</code></td>
+    
+    
+    <td><span class="badge allowed">allowed 200</span>
+        </td>
+    
+    
+    <td><span class="badge denied">denied 401</span>
+        </td>
+    
+    
+    <td><span class="badge allowed">allowed 200</span>
+        </td>
+    
+    
+    <td><span class="badge allowed">allowed 200</span>
+        </td>
+    </tr>
+  
+  <tr><td><code>GET</code></td><td><code>http://127.0.0.1:8099/api/webhook</code></td>
+    
+    
+    <td><span class="badge not_found">not_found 405</span>
+        </td>
+    
+    
+    <td><span class="badge not_found">not_found 405</span>
+        </td>
+    
+    
+    <td><span class="badge not_found">not_found 405</span>
+        </td>
+    
+    
+    <td><span class="badge not_found">not_found 405</span>
+        </td>
+    </tr>
+  
+  <tr><td><code>GET</code></td><td><code>http://127.0.0.1:8099/api/xml</code></td>
+    
+    
+    <td><span class="badge not_found">not_found 405</span>
+        </td>
+    
+    
+    <td><span class="badge not_found">not_found 405</span>
+        </td>
+    
+    
+    <td><span class="badge not_found">not_found 405</span>
+        </td>
+    
+    
+    <td><span class="badge not_found">not_found 405</span>
+        </td>
+    </tr>
+  
+  <tr><td><code>GET</code></td><td><code>http://127.0.0.1:8099/comment</code></td>
+    
+    
+    <td><span class="badge not_found">not_found 405</span>
+        </td>
+    
+    
+    <td><span class="badge not_found">not_found 405</span>
+        </td>
+    
+    
+    <td><span class="badge not_found">not_found 405</span>
+        </td>
+    
+    
+    <td><span class="badge not_found">not_found 405</span>
+        </td>
+    </tr>
+  
+  <tr><td><code>GET</code></td><td><code>http://127.0.0.1:8099/debug</code></td>
+    
+    
+    <td><span class="badge allowed">allowed 200</span>
+        </td>
+    
+    
+    <td><span class="badge allowed">allowed 200</span>
+        </td>
+    
+    
+    <td><span class="badge allowed">allowed 200</span>
+        </td>
+    
+    
+    <td><span class="badge allowed">allowed 200</span>
+        </td>
+    </tr>
+  
+  <tr><td><code>GET</code></td><td><code>http://127.0.0.1:8099/echo</code></td>
+    
+    
+    <td><span class="badge allowed">allowed 200</span>
+        </td>
+    
+    
+    <td><span class="badge allowed">allowed 200</span>
+        </td>
+    
+    
+    <td><span class="badge allowed">allowed 200</span>
+        </td>
+    
+    
+    <td><span class="badge allowed">allowed 200</span>
+        </td>
+    </tr>
+  
+  <tr><td><code>GET</code></td><td><code>http://127.0.0.1:8099/files</code></td>
+    
+    
+    <td><span class="badge allowed">allowed 200</span>
+        </td>
+    
+    
+    <td><span class="badge allowed">allowed 200</span>
+        </td>
+    
+    
+    <td><span class="badge allowed">allowed 200</span>
+        </td>
+    
+    
+    <td><span class="badge allowed">allowed 200</span>
+        </td>
+    </tr>
+  
+  <tr><td><code>GET</code></td><td><code>http://127.0.0.1:8099/go</code></td>
+    
+    
+    <td><span class="badge redirect">redirect 302</span>
+        </td>
+    
+    
+    <td><span class="badge redirect">redirect 302</span>
+        </td>
+    
+    
+    <td><span class="badge redirect">redirect 302</span>
+        </td>
+    
+    
+    <td><span class="badge redirect">redirect 302</span>
+        </td>
+    </tr>
+  
+  <tr><td><code>GET</code></td><td><code>http://127.0.0.1:8099/graphql</code></td>
+    
+    
+    <td><span class="badge allowed">allowed 200</span>
+        </td>
+    
+    
+    <td><span class="badge allowed">allowed 200</span>
+        </td>
+    
+    
+    <td><span class="badge allowed">allowed 200</span>
+        </td>
+    
+    
+    <td><span class="badge allowed">allowed 200</span>
+        </td>
+    </tr>
+  
+  <tr><td><code>GET</code></td><td><code>http://127.0.0.1:8099/greet</code></td>
+    
+    
+    <td><span class="badge allowed">allowed 200</span>
+        </td>
+    
+    
+    <td><span class="badge allowed">allowed 200</span>
+        </td>
+    
+    
+    <td><span class="badge allowed">allowed 200</span>
+        </td>
+    
+    
+    <td><span class="badge allowed">allowed 200</span>
+        </td>
+    </tr>
+  
+  <tr><td><code>GET</code></td><td><code>http://127.0.0.1:8099/guestbook</code></td>
+    
+    
+    <td><span class="badge allowed">allowed 200</span>
+        </td>
+    
+    
+    <td><span class="badge allowed">allowed 200</span>
+        </td>
+    
+    
+    <td><span class="badge allowed">allowed 200</span>
+        </td>
+    
+    
+    <td><span class="badge allowed">allowed 200</span>
+        </td>
+    </tr>
+  
+  <tr><td><code>GET</code></td><td><code>http://127.0.0.1:8099/login</code></td>
+    
+    
+    <td><span class="badge allowed">allowed 200</span>
+        </td>
+    
+    
+    <td><span class="badge allowed">allowed 200</span>
+        </td>
+    
+    
+    <td><span class="badge allowed">allowed 200</span>
+        </td>
+    
+    
+    <td><span class="badge allowed">allowed 200</span>
+        </td>
+    </tr>
+  
+  <tr><td><code>GET</code></td><td><code>http://127.0.0.1:8099/ping</code></td>
+    
+    
+    <td><span class="badge allowed">allowed 200</span>
+        </td>
+    
+    
+    <td><span class="badge allowed">allowed 200</span>
+        </td>
+    
+    
+    <td><span class="badge allowed">allowed 200</span>
+        </td>
+    
+    
+    <td><span class="badge allowed">allowed 200</span>
+        </td>
+    </tr>
+  
+  <tr><td><code>GET</code></td><td><code>http://127.0.0.1:8099/robots.txt</code></td>
+    
+    
+    <td><span class="badge allowed">allowed 200</span>
+        </td>
+    
+    
+    <td><span class="badge allowed">allowed 200</span>
+        </td>
+    
+    
+    <td><span class="badge allowed">allowed 200</span>
+        </td>
+    
+    
+    <td><span class="badge allowed">allowed 200</span>
+        </td>
+    </tr>
+  
+  <tr><td><code>GET</code></td><td><code>http://127.0.0.1:8099/search</code></td>
+    
+    
+    <td><span class="badge allowed">allowed 200</span>
+        </td>
+    
+    
+    <td><span class="badge allowed">allowed 200</span>
+        </td>
+    
+    
+    <td><span class="badge allowed">allowed 200</span>
+        </td>
+    
+    
+    <td><span class="badge allowed">allowed 200</span>
+        </td>
+    </tr>
+  
+  <tr><td><code>GET</code></td><td><code>http://127.0.0.1:8099/static/app.js</code></td>
+    
+    
+    <td><span class="badge allowed">allowed 200</span>
+        </td>
+    
+    
+    <td><span class="badge allowed">allowed 200</span>
+        </td>
+    
+    
+    <td><span class="badge allowed">allowed 200</span>
+        </td>
+    
+    
+    <td><span class="badge allowed">allowed 200</span>
+        </td>
+    </tr>
+  
+  <tr><td><code>GET</code></td><td><code>http://127.0.0.1:8099/webhook</code></td>
+    
+    
+    <td><span class="badge allowed">allowed 200</span>
+        </td>
+    
+    
+    <td><span class="badge allowed">allowed 200</span>
+        </td>
+    
+    
+    <td><span class="badge allowed">allowed 200</span>
+        </td>
+    
+    
+    <td><span class="badge allowed">allowed 200</span>
+        </td>
+    </tr>
+  
+  <tr><td><code>GET</code></td><td><code>http://127.0.0.1:8099/xml</code></td>
+    
+    
+    <td><span class="badge allowed">allowed 200</span>
+        </td>
+    
+    
+    <td><span class="badge allowed">allowed 200</span>
+        </td>
+    
+    
+    <td><span class="badge allowed">allowed 200</span>
+        </td>
+    
+    
+    <td><span class="badge allowed">allowed 200</span>
+        </td>
+    </tr>
+  
+  <tr><td><code>GET</code></td><td><code>ws://127.0.0.1:8099/ws/echo</code></td>
+    
+    
+    <td><span class="badge inconclusive">inconclusive</span>
+        </td>
+    
+    
+    <td><span class="badge inconclusive">inconclusive</span>
+        </td>
+    
+    
+    <td><span class="badge inconclusive">inconclusive</span>
+        </td>
+    
+    
+    <td><span class="badge inconclusive">inconclusive</span>
+        </td>
+    </tr>
+  
+</table>
+<p class="conf"><span class="badge allowed">allowed</span> 2xx ·
+<span class="badge denied">denied</span> 401/403 ·
+<span class="badge redirect">redirect</span> 3xx ·
+<span class="badge not_found">not_found</span> 404/405 ·
+<span class="badge error">error</span> 5xx ·
+<span class="badge inconclusive">inconclusive</span></p>
+
+
+<h2>GraphQL &amp; WebSocket surface</h2>
+
+
+<table>
+  <tr><th>Method</th><th>Endpoint</th><th>Discovered via</th><th>Schema / banner</th></tr>
+  
+  <tr><td><code>POST</code></td><td><code>http://127.0.0.1:8099/graphql</code></td>
+      <td>graphql</td>
+      <td class="conf">
+        queries: <code>user, users, order</code><br>
+        mutations: <code>updateProfile</code><br>
+        types: 4 discovered
+        </td></tr>
+  
+  <tr><td><code>WS</code></td><td><code>ws://127.0.0.1:8099/ws/echo</code></td>
+      <td>websocket</td>
+      <td class="conf">echo:{&#34;type&#34;:&#34;sentinel-ping&#34;,&#34;marker&#34;:&#34;ws-probe&#34;}</td></tr>
+  
+</table>
+
+
+<p class="foot">Generated by Sentinel (Phase 3). Findings marked "detected" rest on observed
+evidence; "confirmed" findings were reproduced by an independent Proof-of-Impact validation.
+Notes labeled AI-generated come from the reasoning layer (LLM or rule-based) and never
+affect finding confidence. Scan only the targets you are authorized to test.</p>
+</body>
+</html>

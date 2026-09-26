@@ -1,0 +1,13 @@
+.env
+__pycache__/
+*.pyc
+.venv/
+.infra/
+.staging/
+.staging_dl/
+storage/
+smoke-report.html
+*.db
+*.log
+.DS_Store
+showcase/shots/

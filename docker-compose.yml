@@ -1,0 +1,172 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: sentinel
+      # Dev default only. Staging/production MUST set POSTGRES_PASSWORD in the
+      # environment (or a secret manager); never rely on this default outside
+      # local development.
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-sentinel}
+      POSTGRES_DB: sentinel
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U sentinel"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  browser-worker:
+    build:
+      context: .
+      dockerfile: browser_worker/Dockerfile
+    ports:
+      - "8100:8100"
+    shm_size: 1g
+    # no env needed; allowlist is enforced per-request
+
+  oast:
+    build:
+      context: .
+      dockerfile: oast/Dockerfile
+    ports:
+      - "8200:8200"
+    environment:
+      SENTINEL_OAST_API_KEY: ${SENTINEL_OAST_API_KEY:-dev-oast-key}
+    # The scanner's provider reaches this host; add it to every target's
+    # allowlist (the EgressGuard vets even OAST polling traffic).
+
+  api:
+    build:
+      context: .
+      dockerfile: api/Dockerfile
+    ports:
+      - "8000:8000"
+    env_file:
+      - .env
+    environment:
+      SENTINEL_DATABASE_URL: postgresql+psycopg2://sentinel:sentinel@postgres:5432/sentinel
+      SENTINEL_REDIS_URL: redis://redis:6379/0
+      SENTINEL_BROWSER_WORKER_URL: http://browser-worker:8100
+      SENTINEL_OAST_PROVIDER: ${SENTINEL_OAST_PROVIDER:-mock}
+      SENTINEL_OAST_URL: ${SENTINEL_OAST_URL:-http://oast:8200}
+      SENTINEL_EVIDENCE_DIR: /data/evidence
+      # --- Phase 4: enterprise ---
+      SENTINEL_JWT_SECRET: ${SENTINEL_JWT_SECRET:?set SENTINEL_JWT_SECRET in .env}
+      SENTINEL_VAULT_KEY: ${SENTINEL_VAULT_KEY:?set SENTINEL_VAULT_KEY in .env}
+      SENTINEL_INTEGRATIONS_STUB: ${SENTINEL_INTEGRATIONS_STUB:-true}
+      SENTINEL_BOOTSTRAP_OWNER_EMAIL: ${SENTINEL_BOOTSTRAP_OWNER_EMAIL:-}
+      SENTINEL_BOOTSTRAP_OWNER_PASSWORD: ${SENTINEL_BOOTSTRAP_OWNER_PASSWORD:-}
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    volumes:
+      - evidence:/data/evidence
+
+  worker:
+    build:
+      context: .
+      dockerfile: worker/Dockerfile
+    # WS-3 worker least-privilege: the worker MUST NOT hold the API's god
+    # credentials. NO env_file here (the shared .env carries the vault key,
+    # JWT secret and privileged DB URL). Provision the restricted role via
+    # scripts/setup_worker_role.py and the Redis ACL via
+    # scripts/setup_worker_redis.py, then inject ONLY the two restricted
+    # URLs (e.g. from the deployment secret manager). With either unset the
+    # container fails fast instead of silently running privileged.
+    environment:
+      SENTINEL_WORKER_DATABASE_URL: ${SENTINEL_WORKER_DATABASE_URL:?set SENTINEL_WORKER_DATABASE_URL for the worker tier}
+      SENTINEL_WORKER_REDIS_URL: ${SENTINEL_WORKER_REDIS_URL:?set SENTINEL_WORKER_REDIS_URL for the worker tier}
+      SENTINEL_BROWSER_WORKER_URL: http://browser-worker:8100
+      SENTINEL_OAST_PROVIDER: ${SENTINEL_OAST_PROVIDER:-mock}
+      SENTINEL_OAST_URL: ${SENTINEL_OAST_URL:-http://oast:8200}
+      SENTINEL_EVIDENCE_DIR: /data/evidence
+      SENTINEL_INTEGRATIONS_STUB: ${SENTINEL_INTEGRATIONS_STUB:-true}
+      # Deliberately ABSENT from the worker env (verified by
+      # scripts/test_worker_least_privilege.py S-phase):
+      # SENTINEL_DATABASE_URL, SENTINEL_VAULT_KEY, SENTINEL_JWT_SECRET,
+      # SENTINEL_OAST_API_KEY, SENTINEL_REDIS_URL,
+      # SENTINEL_BOOTSTRAP_OWNER_EMAIL/PASSWORD.
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      browser-worker:
+        condition: service_started
+    volumes:
+      - evidence:/data/evidence
+
+
+  # Phase 4: Celery beat — fires due scan schedules (sentinel.scheduler_tick).
+  scheduler:
+    build:
+      context: .
+      dockerfile: worker/Dockerfile
+    env_file:
+      - .env
+    environment:
+      SENTINEL_DATABASE_URL: postgresql+psycopg2://sentinel:sentinel@postgres:5432/sentinel
+      SENTINEL_REDIS_URL: redis://redis:6379/0
+      SENTINEL_EVIDENCE_DIR: /data/evidence
+      SENTINEL_JWT_SECRET: ${SENTINEL_JWT_SECRET}
+      SENTINEL_VAULT_KEY: ${SENTINEL_VAULT_KEY}
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    command: celery -A common.celery_app beat -l info
+
+  # WS-1: control-plane worker — consumes ONLY the `control` queue
+  # (sentinel.scheduler_tick, sentinel.reaper_tick). Privileged tier by
+  # design: cross-tenant scan reconciliation and per-scan credential envelope
+  # rebuilds need the API's database role, the full Redis user, and the
+  # vault key. Never the restricted worker credentials.
+  control-worker:
+    build:
+      context: .
+      dockerfile: worker/Dockerfile
+    env_file:
+      - .env
+    environment:
+      SENTINEL_DATABASE_URL: postgresql+psycopg2://sentinel:sentinel@postgres:5432/sentinel
+      SENTINEL_REDIS_URL: redis://redis:6379/0
+      SENTINEL_VAULT_KEY: ${SENTINEL_VAULT_KEY}
+      # Retry clones are dispatched from here via enqueue_scan: mirror the
+      # API tier's OAST settings so retried scans get the same envelope
+      # class as the original (see scripts/staging_topology.sh).
+      SENTINEL_OAST_PROVIDER: ${SENTINEL_OAST_PROVIDER:-mock}
+      SENTINEL_OAST_URL: ${SENTINEL_OAST_URL:-http://oast:8200}
+      SENTINEL_OAST_API_KEY: ${SENTINEL_OAST_API_KEY:-}
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      scheduler:
+        condition: service_started
+    command: celery -A common.celery_app:celery worker --loglevel=info --concurrency=1 -Q control
+
+  # Intentionally-misconfigured demo target for local smoke tests.
+  # NEVER point a real scan at infrastructure you don't own.
+  test-target:
+    build:
+      context: .
+      dockerfile: test_target/Dockerfile
+    ports:
+      - "8099:8099"
+
+volumes:
+  pgdata:
+  evidence:

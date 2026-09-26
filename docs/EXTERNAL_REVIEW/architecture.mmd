@@ -1,0 +1,39 @@
+flowchart TB
+  subgraph Internet["Internet / scan targets"]
+    T["Customer targets (untrusted)"]
+  end
+
+  subgraph LB["Load balancer / ingress (deployment-provided)"]
+    LBX["TLS termination<br/>sanitize+append X-Forwarded-For"]
+  end
+
+  subgraph Control["Control plane (trusted)"]
+    API["API<br/>FastAPI + uvicorn --no-proxy-headers<br/>port 8000 (container)"]
+    BEAT["Scheduler (Celery beat)<br/>privileged DB/Redis, creates scans"]
+    PG[("PostgreSQL 16<br/>port 5432<br/>all tiers' data")]
+    RDIS[("Redis 7<br/>port 6379<br/>ACL users: api (full), worker (restricted)<br/>default user OFF")]
+  end
+
+  subgraph Data["Data plane (untrusted-adjacent)"]
+    W["Scan worker (Celery)<br/>sentinel_worker PG role + RLS<br/>worker Redis user<br/>NO JWT/vault/OAST master secrets"]
+    BW["Browser worker<br/>Playwright/Chromium :8100<br/>no app-level auth<br/>per-render pinned-egress proxy"]
+    OAST["OAST collector service :8200<br/>master key + per-scan tokens"]
+  end
+
+  EV[("Evidence<br/>/data/evidence volume<br/>(object store: REQUIRES-STAGING)")]
+
+  U["Operator / tenant user"] -->|https| LBX
+  LBX -->|http, true TCP peer| API
+  API --> PG
+  API --> RDIS
+  BEAT -->|scheduler_tick via enqueue_scan| RDIS
+  BEAT --> PG
+  API -->|enqueue: scan id + envelope (Redis key sentinel:scanenv, 1h TTL, GETDEL)| RDIS
+  W -->|GETDEL envelope| RDIS
+  W -->|RLS-scoped SQL (one scan/org)| PG
+  W -->|render / xss-validate (no secrets)| BW
+  W -->|register/poll/correlate, per-scan token| OAST
+  W -->|scan traffic only: pinned IPs, allowlisted hosts| T
+  BW -->|all TCP via loopback pinned-egress proxy| T
+  W --> EV
+  BW -->|captured output only| W

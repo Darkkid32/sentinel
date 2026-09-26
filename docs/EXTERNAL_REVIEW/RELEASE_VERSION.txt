@@ -1,0 +1,35 @@
+Sentinel staging release version
+=================================
+Source tree SHA-256 (excluding .venv, .infra, .staging_dl, __pycache__,
+and this file itself — a version file cannot hash itself):
+  54867ff5f3f606ca0f1bf425ae6623abcfb5ca40fa74c8c9ad45f1b463c98304
+Computed (UTC): 2026-09-25T18:55:00Z
+Method: find . \( -path ./.venv -o -path ./.infra -o -path ./.staging_dl -o -name '__pycache__' -o -path ./docs/EXTERNAL_REVIEW/RELEASE_VERSION.txt \) -prune -o -type f -print | sort | xargs sha256sum | sha256sum
+VCS: not a git repository; tree hash + timestamp is the version identifier.
+NOTE: previous hash ec1aa243... (computed 2026-09-25T15:32:52Z) is stale: the
+tree changed under the release-gate closeout (LLM compromise model doc,
+deployment validation script, residual-risk doc corrections, release label
+update). New method excludes this file so the recorded hash is stable and
+reproducible.
+
+Component versions (staging topology, 2026-09-25):
+  PostgreSQL: postgres (PostgreSQL) 16.2
+  Redis: Redis server v=7.4.0 sha=00000000:1 malloc=jemalloc-5.3.0 bits=64 build=b383b0d7590403e9
+  Caddy: v2.10.2 h1:g/gTYjGMD0dec+UgMw8SnfmJ3I9+M2TdvoRL/Ovu6U8=
+  Garage: garage v2.1.0 [features: k2v, lmdb, sqlite, consul-discovery, kubernetes-discovery, metrics, telemetry-otlp, bundled-libs]
+  API: 0.4.0 (api.app.main:app, 3 replicas)
+  Python: Python 3.12.3
+  Playwright: Version 1.63.0
+
+Repo changes since Phase 7 (staging-required only):
+  - common/s3store.py (new): env-gated S3 artifact mirror for scan reports
+  - common/config.py: SENTINEL_EVIDENCE_S3_* settings
+  - worker/orchestrator.py: mirror report.html to S3 (failure never fails scan)
+  - deploy/redis-worker.acl: real-worker findings — unacked keys, zset/sset/hash
+    commands for kombu QoS, exact psubscribe channel patterns (/0.celery.pidbox,
+    /0.celeryev/worker.*), SETEX for the Celery redis result backend
+  - scripts/staging_topology.sh, scripts/staging_teardown.sh,
+    scripts/staging_backup_daemon.sh (new): reproducible staging lifecycle
+
+Status label: Release Candidate — Internally Security-Validated; External and Production-Infrastructure Certification Outstanding
+(This label does not mean "production ready".)

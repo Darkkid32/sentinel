@@ -1,0 +1,92 @@
+# NetworkPolicy for Sentinel scan-worker pods (Celery workers / browser workers).
+#
+# Threat model: a scan worker intentionally talks to untrusted customer
+# targets (HTTP/S, OAST callbacks, WebSocket, GraphQL). If a target
+# compromises a worker, this policy contains the blast radius:
+#
+#   ALLOW egress:
+#     - kube-dns (CoreDNS) on 53/udp+tcp            -> name resolution
+#     - scan targets on 80/tcp and 443/tcp           -> customer targets ONLY
+#       (tighten further with ipBlock allowlists per tenant where known)
+#     - OAST collector service on its port
+#     - broker/Redis is NOT allowed: workers receive jobs via the task
+#       queue over the broker connection established at startup... see note.
+#   DENY:
+#     - all ingress except health probes from kubelet
+#     - egress to postgres, redis, api/control-plane, other workers,
+#       cluster metadata (169.254.169.254), and the public internet at large
+#
+# NOTE on the broker: Celery workers need a persistent AMQP/Redis connection
+# to fetch jobs. The pragmatic pattern is: allow egress to the broker ONLY
+# (single ipBlock/port), and treat the broker as the one trusted channel.
+# Everything else the worker needs (scan config, target allowlist) arrives
+# inside the job message — workers must NOT call the control-plane API and
+# must NOT mount control-plane secrets (JWT keys, vault keys).
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: sentinel-worker-isolation
+  namespace: sentinel
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/component: scan-worker
+  policyTypes:
+    - Ingress
+    - Egress
+  ingress:
+    # health/readiness probes only (kubelet); no pod-to-pod ingress
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              name: kube-system
+      ports:
+        - port: 8081
+          protocol: TCP
+  egress:
+    # DNS
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              name: kube-system
+          podSelector:
+            matchLabels:
+              k8s-app: kube-dns
+      ports:
+        - port: 53
+          protocol: UDP
+        - port: 53
+          protocol: TCP
+    # Celery broker (Redis) — the ONLY trusted egress channel for jobs.
+    # Workers must not reach Postgres, the API, or other workers.
+    - to:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/component: broker
+      ports:
+        - port: 6379
+          protocol: TCP
+    # OAST collector (in-cluster service)
+    - to:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/component: oast
+      ports:
+        - port: 8200
+          protocol: TCP
+    # Customer scan targets: HTTP/S only. Replace 0.0.0.0/0 with tenant
+    # allowlists where known; the in-app EgressGuard allowlist
+    # (common/net.py) is the second layer of defense here.
+    - to:
+        - ipBlock:
+            cidr: 0.0.0.0/0
+            except:
+              - 10.0.0.0/8      # cluster / RFC1918 — never scan internal nets
+              - 172.16.0.0/12
+              - 192.168.0.0/16
+              - 169.254.169.254/32  # cloud instance metadata (IMDS)
+      ports:
+        - port: 80
+          protocol: TCP
+        - port: 443
+          protocol: TCP

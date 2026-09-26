@@ -1,0 +1,80 @@
+# NetworkPolicy for the Sentinel API / control-plane pods.
+#
+# The API is the trusted side of the boundary: it talks to Postgres,
+# Redis (broker + result backend), the OAST collector, and the browser
+# worker service. It must NEVER be reachable from scan-worker pods, and
+# its egress must not include scan targets (only workers touch targets).
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: sentinel-api-isolation
+  namespace: sentinel
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/component: api
+  policyTypes:
+    - Ingress
+    - Egress
+  ingress:
+    # public traffic via the ingress controller only
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              name: ingress-nginx
+      ports:
+        - port: 8000
+          protocol: TCP
+    # scheduler / beat and admin jobs inside the namespace
+    - from:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/component: scheduler
+      ports:
+        - port: 8000
+          protocol: TCP
+  egress:
+    # DNS
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              name: kube-system
+          podSelector:
+            matchLabels:
+              k8s-app: kube-dns
+      ports:
+        - port: 53
+          protocol: UDP
+        - port: 53
+          protocol: TCP
+    # Postgres
+    - to:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/component: postgres
+      ports:
+        - port: 5432
+          protocol: TCP
+    # Redis broker / result backend
+    - to:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/component: broker
+      ports:
+        - port: 6379
+          protocol: TCP
+    # OAST collector (correlation lookups) and browser worker (render jobs)
+    - to:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/component: oast
+      ports:
+        - port: 8200
+          protocol: TCP
+    - to:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/component: browser-worker
+      ports:
+        - port: 8199
+          protocol: TCP

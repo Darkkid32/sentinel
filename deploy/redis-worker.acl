@@ -1,0 +1,65 @@
+# redis-worker.acl — Redis ACL for the Sentinel scan-worker tier (WS-3).
+#
+# Install: start redis-server with `--aclfile /path/to/redis-worker.acl`
+# (after rendering passwords via scripts/setup_worker_redis.py), or paste
+# the `user worker ...` and `user api ...` lines into your existing ACL file.
+#
+# Threat model: a compromised worker must not read other tiers' keys
+# (API login-limiter counters, other queues, OAST state), run dangerous
+# commands (FLUSHDB, CONFIG, DEBUG, MODULE...), or touch keyspaces outside
+# its own queue/result/envelope domain. Default-deny: -@all, then only the
+# commands Celery/kombu (broker + result backend) and the envelope
+# fetch (GETDEL) actually need, on only these key patterns:
+#   celery*               — broker queue, pidbox, kombu bindings, result keys
+#   _kombu*               — kombu internal keys
+#   unacked*              — kombu's bare (unprefixed) QoS keys (unacked_mutex, unacked_index);
+#   *.celery.pidbox           — pidbox queues are <node>.celery.pidbox /
+#                               <node>.reply.celery.pidbox[<sep><id>]
+#                           without it a real Celery worker cannot start
+#                           (found 2026-09-25 running a real worker in staging:
+#                           ACL LOG showed SET unacked_mutex -> NOPERM)
+#   sentinel:scanenv:*    — per-scan credential envelopes (GETDEL at pickup)
+#   sentinel:worker:*     — worker scratch space, incl. WS-1 heartbeat leases
+#                           `sentinel:worker:heartbeat:<scan_id>` (SET with PX,
+#                           ownership-checked PEXPIRE/DEL via Lua, GET for
+#                           fencing; the stale-scan reaper reads these with
+#                           the privileged `api` user)
+# plus pub/sub channels celery* and _kombu* (Celery pidbox coordination).
+# Broadcast/event channels carry kombu's /<vhost>. prefix (e.g. /0.celery.pidbox,
+# /0.celeryev/worker.online) — hence the &*.celery.pidbox / &*.celeryev*
+# patterns. PSUBSCRIBE is stricter: the subscribed pattern itself must match,
+# so the exact &/0.celeryev/worker.* covers kombu's event pattern
+# subscription (the /0. vhost prefix is pinned: staging uses Redis db 0).
+# Same for the pidbox fanout topic &/0.celery.pidbox (kombu psubscribes it).
+# Found 2026-09-25 running a real worker in staging.
+# Set/sorted-set commands are needed for kombu's binding tables
+# (_kombu.binding.*), the unacked-delivery QoS index, and the unacked
+# message hash (found 2026-09-25 running a real worker in staging).
+#
+# Everything else — e.g. sentinel:ratelimit:* (API login limiter),
+# sentinel:api:*, OAST keys — returns NOPERM. Verified by
+# scripts/test_worker_least_privilege.py against real Redis.
+#
+# Two separately-credentialed users:
+#   api     — the privileged tier (API/beat): full access. Holds
+#             SENTINEL_REDIS_URL=redis://api:<pw>@host:port/db.
+#   worker  — the scan worker: restricted as above. Holds
+#             SENTINEL_WORKER_REDIS_URL=redis://worker:<pw>@host:port/db.
+# The default user is DISABLED (off): a compromised worker cannot dodge
+# the ACL by reconnecting without credentials. Verified by
+# scripts/test_worker_least_privilege.py (R0b).
+#
+# NOTE: replace both placeholder passwords below. Rendered by
+# scripts/setup_worker_redis.py; never commit a rendered file.
+
+user default off
+
+user api reset on >API_REDIS_PASSWORD_PLACEHOLDER ~* &* +@all
+
+user worker reset on >WORKER_REDIS_PASSWORD_PLACEHOLDER -@all +@connection +@transaction +@scripting \
+    +blpop +brpop +brpoplpush +lpush +rpush +llen +lrem +ltrim +lrange +lindex \
+    +get +set +setex +getdel +del +expire +pexpire +persist +ttl +exists +type \
+    +zadd +zrem +zrevrangebyscore +sadd +srem +smembers +hset +hget +hdel \
+    +publish +subscribe +unsubscribe +psubscribe +punsubscribe \
+    ~celery* ~_kombu* ~unacked* ~*.celery.pidbox* ~sentinel:scanenv:* ~sentinel:worker:* \
+    &celery* &_kombu* &*.celery.pidbox &*.celeryev* &/0.celery.pidbox &/0.celeryev/worker.*

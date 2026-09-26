@@ -1,0 +1,33 @@
+flowchart TB
+  subgraph B1["Boundary 1: target ↔ worker (data plane)"]
+    direction TB
+    T["Hostile target (A1)<br/>JS, rebinding, SSRF, bombs"]
+    ENF1["Enforcement:<br/>resolve_and_authorize_target()<br/>EgressGuard on pinned answers<br/>per-redirect-hop re-check<br/>Chromium pinned-egress proxy<br/>body caps + field clamping"]
+    T --> ENF1
+  end
+
+  subgraph B2["Boundary 2: worker ↔ control plane"]
+    direction TB
+    W["Scan worker (A2 contained)<br/>sentinel_worker PG role + RLS<br/>worker Redis user<br/>per-scan envelope"]
+    ENF2["Enforcement:<br/>no worker→API HTTP<br/>no vault/JWT/OAST-master secrets<br/>GETDEL envelope, 1h TTL<br/>per-scan OAST token<br/>NetworkPolicy egress rules"]
+    W --> ENF2
+  end
+
+  subgraph B3["Boundary 3: tenant ↔ tenant (control plane)"]
+    direction TB
+    TE["Tenant (A3)<br/>valid credentials, hostile intent"]
+    ENF3["Enforcement:<br/>JWT + get_current_user on every endpoint<br/>org scoping from server-side user record<br/>owner/admin/analyst/viewer roles<br/>57-case adversarial matrix"]
+    TE --> ENF3
+  end
+
+  subgraph B4["Boundary 4: network ↔ app (edge)"]
+    direction TB
+    N["Network attacker (A4)<br/>spoofed XFF, rebinding, downgrade"]
+    ENF4["Enforcement:<br/>--no-proxy-headers<br/>trusted-proxy IP derivation<br/>fail-closed 503 login throttle<br/>TLS-at-LB + HSTS (deployment)"]
+    N --> ENF4
+  end
+
+  T -->|all scan traffic through B1| W
+  W -->|no direct call path; PG/Redis only, scoped| CP["Control plane:<br/>API, scheduler, Postgres, Redis<br/>vault / JWT / OAST master keys"]
+  TE -->|HTTPS via LB| CP
+  N -->|TLS termination| CP

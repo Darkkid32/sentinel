@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Sentinel Security Assessment Report</title>
+<style>
+  body { font-family: -apple-system, Segoe UI, Roboto, sans-serif; margin: 2rem; color: #1a1a1a; }
+  h1 { font-size: 1.6rem; } h2 { margin-top: 2rem; border-bottom: 2px solid #eee; padding-bottom: .3rem; }
+  .meta { color: #555; } .badge { display:inline-block; padding:.15rem .6rem; border-radius:1rem; color:#fff; font-size:.8rem; }
+  .Critical { background:#b91c1c; } .High { background:#ea580c; } .Medium { background:#ca8a04; }
+  .Low { background:#2563eb; } .Info { background:#6b7280; }
+  .conf { font-size:.8rem; color:#555; }
+  .finding { border:1px solid #e5e5e5; border-radius:.5rem; padding:1rem; margin:1rem 0; }
+  .finding h3 { margin:.2rem 0 .5rem; }
+  table { border-collapse: collapse; } td, th { border:1px solid #ddd; padding:.4rem .8rem; text-align:left; }
+  code { background:#f5f5f5; padding:.1rem .3rem; border-radius:.25rem; }
+  .foot { margin-top:3rem; color:#888; font-size:.8rem; }
+  .allowed { background:#ea580c; } .denied { background:#16a34a; } .redirect { background:#2563eb; }
+  .not_found { background:#9ca3af; } .error { background:#b91c1c; } .inconclusive { background:#6b7280; }
+  .matrix td, .matrix th { font-size:.8rem; max-width:28rem; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .ai { background:#f0f7ff; border-left:3px solid #2563eb; padding:.5rem .8rem; }
+  .verified { background:#16a34a; }
+</style>
+</head>
+<body>
+<h1>🛡️ Sentinel Security Assessment Report</h1>
+<p class="meta">
+  Target: <strong>{{ target.url }}</strong><br>
+  Scan: <code>{{ scan.id }}</code> · Profile: <code>{{ scan.profile }}</code> ·
+  Started: {{ scan.started_at }} · Finished: {{ scan.finished_at }}<br>
+  Scope: allowlist <code>{{ target.allowed_domains }}</code>
+  {% if target.excluded_paths %}· excluded <code>{{ target.excluded_paths }}</code>{% endif %}
+</p>
+
+<h2>Executive summary</h2>
+<table>
+  <tr><th>Severity</th><th>Count</th></tr>
+  {% for sev in ["Critical","High","Medium","Low","Info"] %}
+  <tr><td><span class="badge {{ sev }}">{{ sev }}</span></td><td>{{ counts.get(sev, 0) }}</td></tr>
+  {% endfor %}
+  <tr><th>Total findings</th><th>{{ findings|length }}</th></tr>
+  <tr><th>Endpoints discovered</th><th>{{ endpoints }}</th></tr>
+  <tr><th>Risk score</th><th>{{ scan.risk_score }}</th></tr>
+</table>
+
+<h2>Findings</h2>
+{% if not findings %}<p>No findings. 🎉</p>{% endif %}
+{% for f in findings %}
+{% set ver = verifications.get(f.id) %}
+<div class="finding">
+  <h3>{{ f.finding_uid }} — {{ f.title }}</h3>
+  <p><span class="badge {{ f.severity }}">{{ f.severity }}</span>
+     <span class="conf">confidence: {{ f.confidence }} · {{ f.category }} · risk {{ f.risk_points }}</span>
+     {% if ver and ver.verified %}<span class="badge verified">✓ fix verified {{ ver.created_at }}</span>{% endif %}</p>
+  <p><strong>Endpoint:</strong> <code>{{ f.endpoint or "—" }}</code>
+     {% if f.parameter %}<strong>Parameter:</strong> <code>{{ f.parameter }}</code>{% endif %}
+     {% if f.method %}<strong>Method:</strong> <code>{{ f.method }}</code>{% endif %}</p>
+  <p><strong>Description:</strong> {{ f.description }}</p>
+  <p><strong>Impact:</strong> {{ f.impact }}</p>
+  <p><strong>Remediation:</strong> {{ f.remediation }}</p>
+  {% if f.ai_remediation %}<p class="ai"><strong>Remediation ({{ "AI-generated" if f.ai_remediation.startswith("[AI-generated]") else "rule-based reasoning" }}):</strong> {{ f.ai_remediation }}</p>{% endif %}
+  {% if f.ai_summary %}<p class="ai"><strong>Analyst note ({{ "AI-generated" if f.ai_summary.startswith("[AI-generated]") else "rule-based reasoning" }}{% if f.ai_cluster %} · cluster {{ f.ai_cluster }}{% endif %}):</strong> {{ f.ai_summary }}</p>{% endif %}
+  {% if f.references %}<p><strong>References:</strong>
+    {% for r in f.references %}<a href="{{ r }}">{{ r }}</a> {% endfor %}</p>{% endif %}
+  {% if f.validations %}<p class="conf"><strong>Validation:</strong>
+    {{ f.validations[0].method }} → {{ f.validations[0].status }}</p>{% endif %}
+  {% if ver %}<p class="conf"><strong>Fix verification:</strong>
+    {{ ver.method }} → {{ ver.after_status }} (was {{ ver.before_status }}) at {{ ver.created_at }}
+    {% if ver.detail %}<br>{{ ver.detail }}{% endif %}</p>{% endif %}
+</div>
+{% endfor %}
+
+<h2>Authenticated sessions</h2>
+{% if not sessions %}<p>Anonymous scan only — no authenticated roles configured.</p>{% endif %}
+{% if sessions %}
+<table>
+  <tr><th>Role</th><th>Login method</th><th>Username</th><th>Rank</th><th>Session</th></tr>
+  {% for s in sessions %}
+  <tr><td><code>{{ s.role }}</code></td><td>{{ s.state.get("method") }}</td>
+      <td>{{ s.state.get("username") or "—" }}</td><td>{{ s.state.get("rank") }}</td>
+      <td>{% if s.state.get("logged_in") %}<span class="badge denied">established</span>
+          {% else %}<span class="badge inconclusive">not established</span>{% endif %}</td></tr>
+  {% endfor %}
+</table>
+<p class="conf">Session states are redacted metadata only — no credentials are stored or rendered.</p>
+{% endif %}
+
+<h2>Authorization matrix</h2>
+{% if not matrix_rows %}<p>No matrix cells probed (safe profile skips active probing).</p>{% endif %}
+{% if matrix_rows %}
+<p class="meta">{{ matrix_cells }} cells probed across {{ roles|length }} role(s).
+{% if matrix_truncated %}Showing first {{ matrix_rows|length }} rows; the full matrix is available via the API.{% endif %}</p>
+<table class="matrix">
+  <tr><th>Method</th><th>Endpoint</th>
+    {% for r in roles %}<th>{{ r }}</th>{% endfor %}</tr>
+  {% for row in matrix_rows %}
+  <tr><td><code>{{ row.method }}</code></td><td><code>{{ row.url }}</code></td>
+    {% for r in roles %}
+    {% set cell = row.cells.get(r) %}
+    <td>{% if cell %}<span class="badge {{ cell[0] }}">{{ cell[0] }}{% if cell[1] %} {{ cell[1] }}{% endif %}</span>
+        {% else %}<span class="conf">—</span>{% endif %}</td>
+    {% endfor %}</tr>
+  {% endfor %}
+</table>
+<p class="conf"><span class="badge allowed">allowed</span> 2xx ·
+<span class="badge denied">denied</span> 401/403 ·
+<span class="badge redirect">redirect</span> 3xx ·
+<span class="badge not_found">not_found</span> 404/405 ·
+<span class="badge error">error</span> 5xx ·
+<span class="badge inconclusive">inconclusive</span></p>
+{% endif %}
+
+<h2>GraphQL &amp; WebSocket surface</h2>
+{% if not gql_endpoints %}<p>No GraphQL or WebSocket endpoints discovered.</p>{% endif %}
+{% if gql_endpoints %}
+<table>
+  <tr><th>Method</th><th>Endpoint</th><th>Discovered via</th><th>Schema / banner</th></tr>
+  {% for e in gql_endpoints %}
+  <tr><td><code>{{ e.method }}</code></td><td><code>{{ e.url }}</code></td>
+      <td>{{ e.discovered_via }}</td>
+      <td class="conf">{% if e.meta and e.meta.get("graphql_schema") %}
+        queries: <code>{{ (e.meta["graphql_schema"].get("queries") or [])|join(", ") }}</code><br>
+        mutations: <code>{{ (e.meta["graphql_schema"].get("mutations") or [])|join(", ") }}</code><br>
+        types: {{ (e.meta["graphql_schema"].get("types") or [])|length }} discovered
+        {% elif e.meta and e.meta.get("ws_banner") %}{{ e.meta["ws_banner"] }}{% else %}—{% endif %}</td></tr>
+  {% endfor %}
+</table>
+{% endif %}
+
+<p class="foot">Generated by Sentinel (Phase 3). Findings marked "detected" rest on observed
+evidence; "confirmed" findings were reproduced by an independent Proof-of-Impact validation.
+Notes labeled AI-generated come from the reasoning layer (LLM or rule-based) and never
+affect finding confidence. Scan only the targets you are authorized to test.</p>
+</body>
+</html>

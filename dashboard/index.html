@@ -1,0 +1,399 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sentinel — Security Assessment Platform</title>
+<style>
+  :root {
+    --bg: #0b0f17; --panel: #121826; --panel2: #1a2233; --border: #243049;
+    --text: #e6ecf5; --muted: #8b98b0; --accent: #5b8cff; --accent2: #7c5bff;
+    --crit: #ff5470; --high: #ff8a5b; --med: #ffcf5b; --low: #5bd6a0; --info: #8b98b0;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: var(--bg); color: var(--text); font-family: -apple-system, "Segoe UI", Roboto, sans-serif; min-height: 100vh; }
+  .hidden { display: none !important; }
+
+  /* login */
+  #login-view { display: flex; align-items: center; justify-content: center; min-height: 100vh; padding: 20px; }
+  .login-card { background: var(--panel); border: 1px solid var(--border); border-radius: 14px; padding: 40px; width: 380px; max-width: 100%; }
+  .login-card h1 { font-size: 26px; margin-bottom: 6px; }
+  .login-card h1 .dot { color: var(--accent); }
+  .login-card p { color: var(--muted); font-size: 14px; margin-bottom: 24px; }
+  .field { margin-bottom: 14px; }
+  .field label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 6px; text-transform: uppercase; letter-spacing: .5px; }
+  .field input, .field select { width: 100%; background: var(--panel2); border: 1px solid var(--border); color: var(--text); border-radius: 8px; padding: 10px 12px; font-size: 14px; }
+  .field input:focus, .field select:focus { outline: none; border-color: var(--accent); }
+  .btn { background: linear-gradient(135deg, var(--accent), var(--accent2)); color: #fff; border: none; border-radius: 8px; padding: 11px 18px; font-size: 14px; font-weight: 600; cursor: pointer; width: 100%; }
+  .btn:hover { filter: brightness(1.1); }
+  .btn:disabled { opacity: .5; cursor: not-allowed; }
+  .btn-ghost { background: var(--panel2); border: 1px solid var(--border); color: var(--text); width: auto; padding: 8px 14px; }
+  .btn-sm { padding: 6px 12px; font-size: 12px; width: auto; }
+  .err { color: var(--crit); font-size: 13px; margin-top: 10px; min-height: 18px; }
+
+  /* app layout */
+  #app-view { display: flex; min-height: 100vh; }
+  .sidebar { width: 220px; background: var(--panel); border-right: 1px solid var(--border); padding: 20px 0; flex-shrink: 0; position: sticky; top: 0; height: 100vh; }
+  .sidebar .logo { padding: 0 20px 20px; font-size: 20px; font-weight: 700; }
+  .sidebar .logo .dot { color: var(--accent); }
+  .nav-item { padding: 11px 20px; color: var(--muted); cursor: pointer; font-size: 14px; border-left: 3px solid transparent; }
+  .nav-item:hover { color: var(--text); background: var(--panel2); }
+  .nav-item.active { color: var(--text); border-left-color: var(--accent); background: var(--panel2); }
+  .sidebar .user { padding: 16px 20px; border-top: 1px solid var(--border); margin-top: auto; font-size: 12px; color: var(--muted); position: absolute; bottom: 0; width: 220px; }
+  .main { flex: 1; padding: 28px 32px; max-width: 1200px; }
+  .main h2 { font-size: 22px; margin-bottom: 4px; }
+  .sub { color: var(--muted); font-size: 13px; margin-bottom: 20px; }
+
+  .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin-bottom: 24px; }
+  .stat { background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 16px; }
+  .stat .n { font-size: 28px; font-weight: 700; }
+  .stat .l { font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: .5px; }
+
+  .panel { background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 20px; margin-bottom: 20px; }
+  .panel h3 { font-size: 15px; margin-bottom: 14px; }
+
+  .scan-row, .finding-row { background: var(--panel2); border: 1px solid var(--border); border-radius: 8px; padding: 14px 16px; margin-bottom: 10px; display: flex; align-items: center; gap: 14px; }
+  .scan-row .grow, .finding-row .grow { flex: 1; min-width: 0; }
+  .scan-row .id, .finding-row .id { font-family: monospace; font-size: 12px; color: var(--muted); }
+  .scan-row .title { font-weight: 600; font-size: 14px; }
+  .pill { display: inline-block; padding: 3px 10px; border-radius: 20px; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .4px; }
+  .pill.critical { background: rgba(255,84,112,.15); color: var(--crit); }
+  .pill.high { background: rgba(255,138,91,.15); color: var(--high); }
+  .pill.medium { background: rgba(255,207,91,.15); color: var(--med); }
+  .pill.low { background: rgba(91,214,160,.15); color: var(--low); }
+  .pill.info, .pill.informational { background: rgba(139,152,176,.15); color: var(--info); }
+  .pill.confirmed { background: rgba(91,214,160,.15); color: var(--low); }
+  .pill.unconfirmed, .pill.detected { background: rgba(255,207,91,.15); color: var(--med); }
+  .pill.running, .pill.queued { background: rgba(91,140,255,.15); color: var(--accent); }
+  .pill.completed { background: rgba(91,214,160,.15); color: var(--low); }
+  .pill.failed, .pill.killed { background: rgba(255,84,112,.15); color: var(--crit); }
+
+  .finding-detail { background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 24px; margin-bottom: 20px; }
+  .finding-detail h3 { font-size: 18px; margin: 8px 0 4px; }
+  .finding-detail .meta { color: var(--muted); font-size: 13px; margin-bottom: 16px; font-family: monospace; }
+  .finding-detail h4 { font-size: 13px; text-transform: uppercase; letter-spacing: .5px; color: var(--muted); margin: 16px 0 6px; }
+  .finding-detail p { font-size: 14px; line-height: 1.6; }
+  .finding-detail code { font-family: monospace; font-size: 12px; }
+
+  .form-row { display: flex; gap: 12px; flex-wrap: wrap; align-items: flex-end; }
+  .form-row .field { flex: 1; min-width: 160px; margin-bottom: 0; }
+  .form-row .btn { width: auto; }
+
+  table.matrix { width: 100%; border-collapse: collapse; font-size: 13px; }
+  table.matrix th, table.matrix td { border: 1px solid var(--border); padding: 8px 10px; text-align: left; }
+  table.matrix th { background: var(--panel2); font-size: 12px; text-transform: uppercase; letter-spacing: .4px; color: var(--muted); }
+  table.matrix td.url { font-family: monospace; font-size: 12px; max-width: 380px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .oc-allowed { color: var(--crit); font-weight: 700; } .oc-denied { color: var(--low); }
+  .oc-redirect { color: var(--med); } .oc-not_found { color: var(--muted); } .oc-error, .oc-inconclusive { color: var(--high); }
+
+  .filters { display: flex; gap: 8px; margin-bottom: 16px; flex-wrap: wrap; }
+  .chip { padding: 6px 14px; border-radius: 20px; border: 1px solid var(--border); background: var(--panel2); color: var(--muted); font-size: 12px; cursor: pointer; }
+  .chip.active { border-color: var(--accent); color: var(--text); }
+
+  .bar-row { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; font-size: 13px; }
+  .bar-row .lbl { width: 90px; color: var(--muted); }
+  .bar { height: 18px; border-radius: 4px; background: linear-gradient(90deg, var(--accent), var(--accent2)); min-width: 2px; }
+  a { color: var(--accent); }
+  .toast { position: fixed; bottom: 24px; right: 24px; background: var(--panel2); border: 1px solid var(--border); padding: 12px 18px; border-radius: 8px; font-size: 14px; z-index: 99; }
+  .spinner { display: inline-block; width: 14px; height: 14px; border: 2px solid var(--border); border-top-color: var(--accent); border-radius: 50%; animation: spin 0.8s linear infinite; vertical-align: -2px; margin-right: 6px; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  @media (max-width: 800px) { .sidebar { display: none; } .main { padding: 20px; } }
+</style>
+</head>
+<body>
+
+<div id="login-view">
+  <div class="login-card">
+    <h1>Sentinel<span class="dot">.</span></h1>
+    <p>Automated web security assessment</p>
+    <div class="field"><label>Email</label><input id="email" type="email" autocomplete="username"></div>
+    <div class="field"><label>Password</label><input id="pw" type="password" autocomplete="current-password"></div>
+    <button class="btn" id="login-btn" onclick="doLogin()">Sign in</button>
+    <div class="err" id="login-err"></div>
+  </div>
+</div>
+
+<div id="app-view" class="hidden">
+  <div class="sidebar">
+    <div class="logo">Sentinel<span class="dot">.</span></div>
+    <div class="nav-item active" data-tab="scans" onclick="showTab('scans')">Scans</div>
+    <div class="nav-item" data-tab="findings" onclick="showTab('findings')">Findings</div>
+    <div class="nav-item" data-tab="matrix" onclick="showTab('matrix')">Authz Matrix</div>
+    <div class="nav-item" data-tab="reports" onclick="showTab('reports')">Reports</div>
+    <div class="user"><span id="user-email"></span><br><a href="#" onclick="doLogout();return false;" style="font-size:12px">Sign out</a></div>
+  </div>
+  <div class="main">
+    <div id="tab-scans">
+      <h2>Scans</h2><p class="sub" id="proj-label"></p>
+      <div class="cards" id="scan-stats"></div>
+      <div class="panel">
+        <h3>New scan</h3>
+        <div class="form-row">
+          <div class="field"><label>Target</label><select id="newscan-target"></select></div>
+          <div class="field"><label>Profile</label><select id="newscan-profile">
+            <option value="safe">Safe — passive only</option>
+            <option value="standard" selected>Standard — active checks</option>
+            <option value="pentest">Pentest — full PoI validation</option>
+          </select></div>
+          <button class="btn" id="run-scan-btn" onclick="runScan()">Run scan</button>
+        </div>
+        <p class="sub" style="margin:10px 0 0">Scans run inline in this demo — keep the tab open, it takes under a minute.</p>
+      </div>
+      <div id="scan-list"></div>
+    </div>
+
+    <div id="tab-findings" class="hidden">
+      <h2>Findings</h2><p class="sub">Select a scan to inspect its findings</p>
+      <div class="panel"><div class="form-row">
+        <div class="field"><label>Scan</label><select id="findings-scan" onchange="loadFindings()"></select></div>
+      </div></div>
+      <div class="filters" id="sev-filters"></div>
+      <div id="finding-detail"></div>
+      <div id="finding-list"></div>
+    </div>
+
+    <div id="tab-matrix" class="hidden">
+      <h2>Authorization matrix</h2><p class="sub">Endpoint × role probe outcomes for the selected scan</p>
+      <div class="panel"><div class="form-row">
+        <div class="field"><label>Scan</label><select id="matrix-scan" onchange="loadMatrix()"></select></div>
+      </div></div>
+      <div class="panel" style="overflow-x:auto"><table class="matrix" id="matrix-table"></table></div>
+    </div>
+
+    <div id="tab-reports" class="hidden">
+      <h2>Reports</h2><p class="sub">Evidence-backed reports for the selected scan</p>
+      <div class="panel"><div class="form-row">
+        <div class="field"><label>Scan</label><select id="reports-scan" onchange="loadReports()"></select></div>
+        <button class="btn btn-ghost btn-sm" id="rep-html" onclick="openReport('html')">Open HTML report</button>
+        <button class="btn btn-ghost btn-sm" id="rep-pdf" onclick="openReport('pdf')">Download PDF</button>
+      </div></div>
+      <div class="panel"><h3>Finding trend (project)</h3><div id="trend"></div></div>
+      <div class="panel"><h3>Scan diff vs previous</h3><div id="diff"></div></div>
+    </div>
+  </div>
+</div>
+
+<div id="toast" class="toast hidden"></div>
+
+<script>
+let TOK = sessionStorage.getItem('tok') || '', REF = sessionStorage.getItem('ref') || '';
+let PROJ = null, SCANS = [], TARGETS = [], curScan = null, curFindings = [], sevFilter = 'all';
+
+function toast(msg){ const t=document.getElementById('toast'); t.textContent=msg; t.classList.remove('hidden'); setTimeout(()=>t.classList.add('hidden'),3500); }
+
+async function api(path, opts={}){
+  opts.headers = Object.assign({'Content-Type':'application/json'}, opts.headers||{});
+  if(TOK) opts.headers['Authorization'] = 'Bearer '+TOK;
+  let r = await fetch(path, opts);
+  if(r.status===401 && REF){
+    const rr = await fetch('/auth/refresh',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({refresh_token:REF})});
+    if(rr.ok){ const j=await rr.json(); TOK=j.access_token; if(j.refresh_token){ REF=j.refresh_token; } sessionStorage.setItem('tok',TOK); sessionStorage.setItem('ref',REF); return api(path,opts); }
+    doLogout(); throw new Error('session expired');
+  }
+  if(!r.ok){ const t=await r.text(); throw new Error(r.status+': '+t.slice(0,200)); }
+  const ct=r.headers.get('content-type')||'';
+  return ct.includes('json') ? r.json() : r.text();
+}
+
+async function doLogin(){
+  const e=document.getElementById('email').value.trim(), p=document.getElementById('pw').value;
+  const btn=document.getElementById('login-btn'); btn.disabled=true;
+  try{
+    const j=await api('/auth/login',{method:'POST',body:JSON.stringify({email:e,password:p})});
+    TOK=j.access_token; REF=j.refresh_token;
+    sessionStorage.setItem('tok',TOK); sessionStorage.setItem('ref',REF);
+    document.getElementById('user-email').textContent=e;
+    await enter();
+  }catch(err){ document.getElementById('login-err').textContent='Login failed — check credentials.'; }
+  btn.disabled=false;
+}
+function doLogout(){ TOK='';REF='';sessionStorage.clear();location.reload(); }
+
+async function enter(){
+  document.getElementById('login-view').classList.add('hidden');
+  document.getElementById('app-view').classList.remove('hidden');
+  const orgs=await api('/organizations');
+  if(!orgs.length) throw new Error('no org');
+  const me=await api('/auth/me');
+  // first project of the org — dashboard demo uses a single project
+  PROJ = window._projOverride || await ensureProject(orgs[0].id);
+  document.getElementById('proj-label').textContent = 'Project: '+PROJ.name;
+  await refreshTargets(); await refreshScans();
+  showTab('scans');
+}
+async function ensureProject(orgId){
+  // Prefer an existing project (e.g. the seeded demo project); create only if none.
+  const existing=await api('/projects').catch(()=>[]);
+  if(existing && existing.length) return existing[0];
+  return await api('/projects',{method:'POST',body:JSON.stringify({organization_id:orgId,name:'Demo project'})});
+}
+
+async function refreshTargets(){
+  TARGETS=await api('/projects/'+PROJ.id+'/targets');
+  const sel=document.getElementById('newscan-target');
+  sel.innerHTML=TARGETS.map(t=>`<option value="${t.id}">${esc(t.name)} — ${esc(t.url)}</option>`).join('');
+}
+async function refreshScans(){
+  SCANS=await api('/projects/'+PROJ.id+'/scans');
+  renderScanList(); renderScanStats();
+  for(const id of ['findings-scan','matrix-scan','reports-scan']){
+    const s=document.getElementById(id);
+    s.innerHTML=SCANS.map(x=>`<option value="${x.id}">${x.id.slice(0,8)}… · ${x.profile} · ${x.status}</option>`).join('');
+  }
+  if(SCANS.length && !curScan){ curScan=SCANS[0].id; syncScanSelectors(); }
+}
+function syncScanSelectors(){ for(const id of ['findings-scan','matrix-scan','reports-scan']){ document.getElementById(id).value=curScan||''; } }
+
+function esc(s){ return String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
+function pill(s){ return `<span class="pill ${String(s).toLowerCase()}">${esc(s)}</span>`; }
+
+function renderScanStats(){
+  const done=SCANS.filter(s=>s.status==='completed');
+  const total=findingsCacheTotal();
+  const crit=Object.values(findingsCache).flat().filter(f=>f.severity==='critical').length;
+  const high=Object.values(findingsCache).flat().filter(f=>f.severity==='high').length;
+  document.getElementById('scan-stats').innerHTML=`
+    <div class="stat"><div class="n">${SCANS.length}</div><div class="l">Scans</div></div>
+    <div class="stat"><div class="n" style="color:var(--crit)">${crit}</div><div class="l">Critical</div></div>
+    <div class="stat"><div class="n" style="color:var(--high)">${high}</div><div class="l">High</div></div>
+    <div class="stat"><div class="n">${done.length?done[0].risk_score!=null?done[0].risk_score.toFixed(1):'—':'—'}</div><div class="l">Latest risk</div></div>`;
+}
+let findingsCache={};
+function findingsCacheTotal(){ return Object.values(findingsCache).flat().length; }
+
+function renderScanList(){
+  const el=document.getElementById('scan-list');
+  el.innerHTML=SCANS.map(s=>`
+    <div class="scan-row">
+      <div class="grow"><div class="title">${s.profile} scan <span class="id">${s.id.slice(0,8)}…</span></div>
+      <div class="id">${s.risk_score!=null?('risk '+Number(s.risk_score).toFixed(1)+' · '):''}${s.error?esc(s.error):''}</div></div>
+      ${pill(s.status)}
+      <button class="btn-ghost btn btn-sm" onclick="selectScan('${s.id}')">Inspect</button>
+      ${(s.status==='running'||s.status==='queued')?`<button class="btn-ghost btn btn-sm" onclick="killScan('${s.id}')">Kill</button>`:''}
+    </div>`).join('') || '<p class="sub">No scans yet — run one above.</p>';
+}
+async function selectScan(id){ curScan=id; syncScanSelectors(); showTab('findings'); await loadFindings(); }
+async function killScan(id){ await api('/scans/'+id+'/kill',{method:'POST'}); toast('Kill requested'); refreshScans(); }
+
+async function runScan(){
+  const tid=document.getElementById('newscan-target').value, prof=document.getElementById('newscan-profile').value;
+  if(!tid){ toast('Create a target first'); return; }
+  const btn=document.getElementById('run-scan-btn'); btn.disabled=true;
+  btn.innerHTML='<span class="spinner"></span>Scanning…';
+  try{
+    const s=await api('/scans',{method:'POST',body:JSON.stringify({target_id:tid,profile:prof})});
+    toast('Scan '+s.id.slice(0,8)+'… '+s.status);
+    pollScan(s.id);
+  }catch(e){ toast('Scan failed: '+e.message); }
+  btn.disabled=false; btn.textContent='Run scan';
+}
+async function pollScan(id){
+  for(let i=0;i<120;i++){
+    await new Promise(r=>setTimeout(r,3000));
+    const s=await api('/scans/'+id).catch(()=>null);
+    if(!s) break;
+    await refreshScans();
+    if(['completed','failed','killed'].includes(s.status)){
+      findingsCache[id]=await api('/scans/'+id+'/findings').catch(()=>[]);
+      curScan=id; syncScanSelectors(); renderScanStats();
+      toast('Scan '+s.status+(s.risk_score!=null?' — risk '+Number(s.risk_score).toFixed(1):''));
+      break;
+    }
+  }
+}
+
+function showTab(name){
+  document.querySelectorAll('.nav-item').forEach(n=>n.classList.toggle('active',n.dataset.tab===name));
+  for(const t of ['scans','findings','matrix','reports']) document.getElementById('tab-'+t).classList.toggle('hidden',t!==name);
+  if(name==='findings') loadFindings();
+  if(name==='matrix') loadMatrix();
+  if(name==='reports') loadReports();
+}
+
+const SEVS=['all','critical','high','medium','low','informational'];
+async function loadFindings(){
+  const id=document.getElementById('findings-scan').value || curScan;
+  if(!id) return; curScan=id;
+  document.getElementById('sev-filters').innerHTML=SEVS.map(s=>`<span class="chip ${sevFilter===s?'active':''}" onclick="setSev('${s}')">${s}</span>`).join('');
+  if(!findingsCache[id]) findingsCache[id]=await api('/scans/'+id+'/findings');
+  curFindings=findingsCache[id];
+  renderFindings(); renderScanStats();
+}
+function setSev(s){ sevFilter=s; loadFindings(); }
+function renderFindings(){
+  const list=curFindings.filter(f=>sevFilter==='all'||f.severity===sevFilter);
+  document.getElementById('finding-list').innerHTML=list.map(f=>`
+    <div class="finding-row" style="cursor:pointer" onclick="findingDetail('${f.id}')">
+      <div class="grow"><div class="title">${esc(f.title)} <span class="id">${esc(f.finding_uid)}</span></div>
+      <div class="id">${esc(f.check_id)} · ${esc(f.endpoint||'')} ${f.parameter?('· param: '+esc(f.parameter)):''}</div></div>
+      ${pill(f.severity)} ${pill(f.confidence)}
+    </div>`).join('') || '<p class="sub">No findings at this severity.</p>';
+  document.getElementById('finding-detail').innerHTML='';
+}
+async function findingDetail(fid){
+  const f=curFindings.find(x=>x.id===fid); if(!f) return;
+  const vers=await api('/findings/'+fid+'/verifications').catch(()=>[]);
+  document.getElementById('finding-detail').innerHTML=`
+    <div class="finding-detail">
+      <div>${pill(f.severity)} ${pill(f.confidence)} <span class="pill info">${esc(f.category)}</span></div>
+      <h3>${esc(f.title)}</h3>
+      <div class="meta">${esc(f.finding_uid)} · ${esc(f.check_id)} · ${esc(f.method||'')} ${esc(f.endpoint||'')}</div>
+      <h4>Description</h4><p>${esc(f.description)}</p>
+      <h4>Impact</h4><p>${esc(f.impact)}</p>
+      <h4>Remediation</h4><p>${esc(f.remediation)}</p>
+      ${f.references&&f.references.length?`<h4>References</h4><p>${f.references.map(r=>`<a href="${esc(r)}" target="_blank">${esc(r)}</a>`).join('<br>')}</p>`:''}
+      <h4>Fix verification</h4>
+      <p class="sub">${vers.length? vers.map(v=>`${esc(v.verified_at||'')} — ${v.fixed?'<b style="color:var(--low)">fix verified</b>':'<b style="color:var(--crit)">still vulnerable</b>'}`).join('<br>') : 'Not yet verified.'}</p>
+      <button class="btn btn-sm" style="margin-top:8px" onclick="verifyFix('${f.id}')">Verify fix</button>
+    </div>`;
+  document.getElementById('finding-detail').scrollIntoView({behavior:'smooth'});
+}
+async function verifyFix(fid){
+  toast('Re-running validation…');
+  const v=await api('/findings/'+fid+'/verify-fix',{method:'POST'}).catch(e=>{toast('Verify failed: '+e.message);return null;});
+  if(v){ toast(v.fixed?'Fix verified — finding is resolved':'Still vulnerable'); findingDetail(fid); }
+}
+
+async function openReport(kind){
+  const id=document.getElementById('reports-scan').value || curScan; if(!id) return;
+  const r=await fetch('/scans/'+id+'/report.'+kind,{headers:{'Authorization':'Bearer '+TOK}});
+  if(!r.ok){ toast('Report failed: HTTP '+r.status); return; }
+  const blob=await r.blob();
+  const url=URL.createObjectURL(blob);
+  if(kind==='html') window.open(url,'_blank');
+  else { const a=document.createElement('a'); a.href=url; a.download='sentinel-report-'+id.slice(0,8)+'.pdf'; a.click(); }
+  setTimeout(()=>URL.revokeObjectURL(url),60000);
+}
+
+async function loadMatrix(){
+  const id=document.getElementById('matrix-scan').value || curScan; if(!id) return;
+  const cells=await api('/scans/'+id+'/authz-matrix').catch(()=>[]);
+  const roles=[...new Set(cells.map(c=>c.role))];
+  const seen=new Set(), rows=cells.filter(c=>{
+    const k=c.endpoint_url+' '+c.method; if(seen.has(k)) return false; seen.add(k); return true; });
+  document.getElementById('matrix-table').innerHTML=
+    '<tr><th>Endpoint</th><th>Method</th>'+roles.map(r=>`<th>${esc(r)}</th>`).join('')+'</tr>'+
+    rows.map(c=>`<tr><td class="url">${esc(c.endpoint_url)}</td><td>${esc(c.method)}</td>`+
+      roles.map(r=>{const cell=cells.find(x=>x.endpoint_url===c.endpoint_url&&x.method===c.method&&x.role===r);
+        return cell?`<td class="oc-${cell.outcome}">${esc(cell.outcome)}${cell.status_code!=null?' ('+cell.status_code+')':''}</td>`:'<td>—</td>';}).join('')+'</tr>').join('')
+    || '<tr><td>No matrix data for this scan (authz probes run on standard/pentest profiles with role credentials).</td></tr>';
+}
+
+async function loadReports(){
+  const id=document.getElementById('reports-scan').value || curScan; if(!id) return;
+  const trend=await api('/projects/'+PROJ.id+'/trends').catch(()=>[]);
+  const max=Math.max(1,...trend.map(t=>t.total||0));
+  document.getElementById('trend').innerHTML=trend.slice(-12).map(t=>
+    `<div class="bar-row"><span class="lbl">${esc(t.bucket||t.date||'')}</span><div class="bar" style="width:${(t.total/max*100).toFixed(1)}%"></div><span>${t.total} (${t.critical||0} crit)</span></div>`).join('') || '<p class="sub">No trend data yet.</p>';
+  const diff=await api('/scans/'+id+'/diff').catch(()=>null);
+  document.getElementById('diff').innerHTML=diff?
+    `<p>New: <b style="color:var(--crit)">${diff.new.length}</b> · Recurring: <b>${diff.recurring.length}</b> · Resolved: <b style="color:var(--low)">${diff.resolved.length}</b></p>`:'<p class="sub">Diff unavailable.</p>';
+}
+
+window.addEventListener('load', async ()=>{
+  if(TOK){ document.getElementById('login-view').classList.add('hidden'); document.getElementById('app-view').classList.remove('hidden');
+    try{ const me=await api('/auth/me'); document.getElementById('user-email').textContent=me.email; await enter(); }catch(e){ doLogout(); } }
+});
+</script>
+</body>
+</html>
