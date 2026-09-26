@@ -1,11 +1,48 @@
-Sentinel staging release version
-=================================
+Sentinel release candidates
+============================
+
+## RC2 (current)
+Source tree SHA-256 (excluding .git, .venv, .infra, .staging_dl,
+__pycache__, and this file itself — a version file cannot hash itself):
+  3371599621c95ab9afc88da88ebd3a7eebdea958681c61ef7420af9016c09135
+Computed (UTC): 2026-09-26T08:35:00Z
+Method (v2): find . \( -path ./.git -o -path ./.venv -o -path ./.infra \
+  -o -path ./.staging_dl -o -name '__pycache__' \
+  -o -path ./docs/EXTERNAL_REVIEW/RELEASE_VERSION.txt \) -prune \
+  -o -type f -print | sort | xargs sha256sum | sha256sum
+VCS: git repository initialized 2026-09-26; .git/ is excluded from the tree
+hash by method v2 (repository metadata must not affect the source identity).
+Pushed to GitHub: Darkkid32/sentinel (private), branch main.
+
+Why a new RC: four non-application changes were made after RC1 was frozen
+(.gitignore expansion, README release-label update, docker-compose.yml
+POSTGRES_PASSWORD default, deployment_validation.sh openssl-rand secret).
+Per the freeze rule, any post-freeze change mints a new RC with a recomputed
+hash and a rerun of the relevant gate — never a silent modification.
+No application code (api/, worker/, checks/, common/, browser_worker/,
+reasoning/, integrations/, oast/) changed between RC1 and RC2.
+
+Gate rerun for RC2 (2026-09-26, this environment):
+  - scripts/security_gate.py: 7/7 stages PASS
+      auth (phase5) PASS · MFA 76/76 PASS · OAST persistence PASS ·
+      audit hash-chain PASS · redaction PASS · tenant-isolation matrix PASS ·
+      Phase-4 smoke PASS.
+    Note: the MFA stage initially failed on missing scratch-Postgres
+    scaffolding in this container (no `pg` user, unowned /tmp dirs) —
+    purely environmental. After staging the `pg` user, PG binaries, and
+    socket/data dirs (test-env setup only, zero application-code changes),
+    the stage passed 76/76 on real PostgreSQL 16.2 + Redis.
+  - scripts/deployment_validation.sh: NOT runnable in this environment
+    (requires Docker; none available). Deferred to real deployment time,
+    per that script's own header ("runs at REAL deployment time").
+
+## RC1 (frozen 2026-09-25, superseded by RC2)
 Source tree SHA-256 (excluding .venv, .infra, .staging_dl, __pycache__,
 and this file itself — a version file cannot hash itself):
   54867ff5f3f606ca0f1bf425ae6623abcfb5ca40fa74c8c9ad45f1b463c98304
 Computed (UTC): 2026-09-25T18:55:00Z
-Method: find . \( -path ./.venv -o -path ./.infra -o -path ./.staging_dl -o -name '__pycache__' -o -path ./docs/EXTERNAL_REVIEW/RELEASE_VERSION.txt \) -prune -o -type f -print | sort | xargs sha256sum | sha256sum
-VCS: not a git repository; tree hash + timestamp is the version identifier.
+Method (v1): find . \( -path ./.venv -o -path ./.infra -o -path ./.staging_dl -o -name '__pycache__' -o -path ./docs/EXTERNAL_REVIEW/RELEASE_VERSION.txt \) -prune -o -type f -print | sort | xargs sha256sum | sha256sum
+VCS at the time: not a git repository; tree hash + timestamp was the version identifier.
 NOTE: previous hash ec1aa243... (computed 2026-09-25T15:32:52Z) is stale: the
 tree changed under the release-gate closeout (LLM compromise model doc,
 deployment validation script, residual-risk doc corrections, release label
