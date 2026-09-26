@@ -7,6 +7,11 @@ COPY worker ./worker
 COPY checks ./checks
 COPY oast ./oast
 COPY db ./db
+# The scan worker's orchestrator imports reasoning.run_reasoning at module
+# top level (worker/orchestrator.py). Without this the worker container
+# crash-loops at import time with ModuleNotFoundError (real-deployment
+# finding, 2026-09-26) — host runs mask it via PYTHONPATH=repo root.
+COPY reasoning ./reasoning
 # The control worker (sentinel.scheduler_tick / sentinel.reaper_tick) imports
 # api.app.routers.scans.enqueue_scan to re-dispatch scans through the normal
 # API dispatch path. Without this the control worker fails at task time with
